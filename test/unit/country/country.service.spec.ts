@@ -41,6 +41,7 @@ describe('CountryService', () => {
         {
           id: 1,
           name: 'Country 1',
+          isoCode: 'CO',
           norms: [],
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -59,6 +60,7 @@ describe('CountryService', () => {
       const expectedCountry = {
         id: 1,
         name: 'Country 1',
+        isoCode: 'CO',
         norms: [],
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -85,6 +87,7 @@ describe('CountryService', () => {
       const savedCountry = {
         id: 1,
         ...newCountryData,
+        isoCode: 'CO',
         norms: [],
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -108,6 +111,7 @@ describe('CountryService', () => {
       const existingCountry = {
         id: countryId,
         name: 'Old Country',
+        isoCode: 'CO',
         norms: [],
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -116,6 +120,7 @@ describe('CountryService', () => {
       const updatedCountry = {
         id: countryId,
         ...updateData,
+        isoCode: 'CO',
         norms: [],
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -154,6 +159,7 @@ describe('CountryService', () => {
       const existingCountry = {
         id: countryId,
         name: 'Country to be deleted',
+        isoCode: 'CO',
         norms: [],
         createdAt: new Date(),
         updatedAt: new Date(),

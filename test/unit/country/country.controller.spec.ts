@@ -36,13 +36,14 @@ describe('CountryController', () => {
   describe('findAll', () => {
     it('should return an array of CountryOutputDto', async () => {
       const expectedCountries: CountryOutputDto[] = [
-        { id: 1, name: 'Country 1' },
+        { id: 1, name: 'Country 1', isoCode: 'CO' },
       ];
 
       const mockCountries: Country[] = [
         {
           id: 1,
           name: 'Country 1',
+          isoCode: 'CO',
           norms: [],
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -59,11 +60,16 @@ describe('CountryController', () => {
 
   describe('findOne', () => {
     it('should return a single CountryOutputDto', async () => {
-      const expectedCountry: CountryOutputDto = { id: 1, name: 'Country 1' };
+      const expectedCountry: CountryOutputDto = {
+        id: 1,
+        name: 'Country 1',
+        isoCode: 'CO',
+      };
 
       const mockCountry: Country = {
         id: 1,
         name: 'Country 1',
+        isoCode: 'CO',
         norms: [],
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -82,6 +88,7 @@ describe('CountryController', () => {
       const createdCountry: Country = {
         id: 1,
         ...newCountryDto,
+        isoCode: 'CO',
         norms: [],
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -103,6 +110,7 @@ describe('CountryController', () => {
       const updatedCountry: Country = {
         id: +countryId,
         ...updateData,
+        isoCode: 'CO',
         norms: [],
         createdAt: new Date(),
         updatedAt: new Date(),

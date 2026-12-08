@@ -3,6 +3,8 @@ import { HttpException } from '@nestjs/common';
 import { NormController } from '../../../src/modules/norm/norm.controller';
 import { NormService } from '../../../src/modules/norm/services/norm.service';
 import { CreateNormDto } from '../../../src/modules/norm/dtos/create-norm.dto';
+import { NormSpecificationService } from '../../../src/modules/norm/services/norm-specification.service';
+import { File as MulterFile } from 'multer';
 
 describe('NormController', () => {
   let controller: NormController;
@@ -18,6 +20,7 @@ describe('NormController', () => {
             createNorm: jest.fn(),
           },
         },
+        { provide: NormSpecificationService, useValue: {} },
       ],
     }).compile();
 
@@ -30,22 +33,28 @@ describe('NormController', () => {
   });
 
   describe('createNorm', () => {
-    const mockNormData: CreateNormDto = {
+    const mockNormData = {
+      id: undefined,
       name: 'Test Norm',
       version: '1.0',
-      countryId: 1,
+      country: 1,
       elements: [
         {
-          typeId: 1,
-          values: { key: 'value' },
+          subType: 1002,
+          specialItem: undefined,
+          sapReference: 'CV-15',
+          values: [{ key: 'power', value: '15' }],
         },
       ],
-    };
+    } as CreateNormDto;
+    const files = [
+      { fieldname: 'normFile', filename: 'norma.pdf' },
+    ] as MulterFile[];
 
     it('should call NormService.createNorm and return void', async () => {
-      await controller.createNorm(mockNormData);
+      await controller.createNorm(mockNormData, files);
 
-      expect(normService.createNorm).toHaveBeenCalledWith(mockNormData);
+      expect(normService.createNorm).toHaveBeenCalledWith(mockNormData, files);
     });
 
     it('should throw an HttpException when NormService.createNorm throws an error', async () => {
@@ -56,10 +65,10 @@ describe('NormController', () => {
         new HttpException(errorMessage, errorStatus),
       );
 
-      await expect(controller.createNorm(mockNormData)).rejects.toThrow(
+      await expect(controller.createNorm(mockNormData, files)).rejects.toThrow(
         HttpException,
       );
-      await expect(controller.createNorm(mockNormData)).rejects.toThrow(
+      await expect(controller.createNorm(mockNormData, files)).rejects.toThrow(
         errorMessage,
       );
     });

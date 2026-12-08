@@ -1,11 +1,17 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { TypeController } from '../../../src/modules/type/type.controller';
 import { TypeService } from '../../../src/modules/type/type.service';
-import {
-  TypeWithFieldsDto,
-  FieldDto,
-} from '../../../src/modules/type/dtos/type-with-fields.dto';
 import { Type } from '../../../src/modules/type/entities/type.entity';
+
+const transformador = (): Type => ({
+  id: 1002,
+  name: 'Transformador',
+  code: 'TRAFO',
+  subTypes: [],
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  deletedAt: null,
+});
 
 describe('TypeController', () => {
   let controller: TypeController;
@@ -19,6 +25,8 @@ describe('TypeController', () => {
           provide: TypeService,
           useValue: {
             findAllWithFields: jest.fn(),
+            findAdminList: jest.fn(),
+            create: jest.fn(),
           },
         },
       ],
@@ -32,45 +40,51 @@ describe('TypeController', () => {
     expect(controller).toBeDefined();
   });
 
-  describe('findAllWithFields', () => {
-    it('debe retornar una lista de TypeWithFieldsDto', async () => {
-      const typesWithFields: Type[] = [
-        {
-          id: 1,
-          name: 'Type 1',
-          field: {
-            id: 1,
-            base: JSON.stringify({ key: 'value' }),
-            types: [],
-            createdAt: new Date(),
-            updatedAt: new Date(),
-            deletedAt: null,
-          },
-          elements: [],
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          deletedAt: null,
-        },
-      ];
-
-      const fieldDto: FieldDto = {
-        id: 1,
-        base: JSON.parse(typesWithFields[0].field.base),
-      };
-
-      const expectedResult: TypeWithFieldsDto[] = [
-        {
-          id: 1,
-          name: 'Type 1',
-          field: fieldDto,
-        },
-      ];
-
-      service.findAllWithFields.mockResolvedValue(typesWithFields);
+  describe('findAllWithFields (GET /type)', () => {
+    it('devuelve los tipos activos tal cual, con su código', async () => {
+      const types = [transformador()];
+      service.findAllWithFields.mockResolvedValue(types);
 
       const result = await controller.findAllWithFields();
-      expect(result).toEqual(expectedResult);
-      expect(service.findAllWithFields).toHaveBeenCalled();
+
+      expect(result).toEqual(types);
+      expect(result[0].code).toBe('TRAFO');
+    });
+  });
+
+  describe('findAdminList (GET /type/admin)', () => {
+    it('incluye los borrados solo con includeDeleted=true', async () => {
+      service.findAdminList.mockResolvedValue([
+        { ...transformador(), subTypeCount: 28 },
+      ]);
+
+      const result = await controller.findAdminList('true');
+      await controller.findAdminList(undefined);
+
+      expect(result).toEqual([
+        {
+          id: 1002,
+          name: 'Transformador',
+          code: 'TRAFO',
+          subTypeCount: 28,
+          deletedAt: null,
+        },
+      ]);
+      expect(service.findAdminList).toHaveBeenNthCalledWith(1, true);
+      expect(service.findAdminList).toHaveBeenNthCalledWith(2, false);
+    });
+  });
+
+  describe('create (POST /type)', () => {
+    it('devuelve el tipo creado sin subtipos', async () => {
+      service.create.mockResolvedValue({ ...transformador(), id: 2000 });
+
+      const result = await controller.create({
+        name: 'Transformador',
+        code: 'TRAFO',
+      });
+
+      expect(result).toMatchObject({ id: 2000, subTypeCount: 0 });
     });
   });
 });
