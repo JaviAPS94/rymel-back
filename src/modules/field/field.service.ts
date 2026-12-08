@@ -26,6 +26,15 @@ export interface ElementField {
   description?: string;
 }
 
+/** Un conjunto de campos, para elegir el de un subtipo en el admin. */
+export interface FieldAdminItem {
+  id: number;
+  /** Claves del JSON de `base`, en orden. */
+  keys: string[];
+  /** Subtipos activos que lo usan. */
+  subTypeCount: number;
+}
+
 interface FieldDefinition {
   label?: string;
   type?: string;
@@ -42,6 +51,33 @@ export class FieldService {
     @InjectRepository(DesignSubType)
     private readonly designSubTypes: Repository<DesignSubType>,
   ) {}
+
+  /**
+   * Cada conjunto de campos por separado, con sus claves y su uso. La tabla
+   * no tiene nombre: el admin los distingue por id y claves.
+   */
+  async findAdminList(): Promise<FieldAdminItem[]> {
+    const [rows, subTypes] = await Promise.all([
+      this.fields.find({
+        where: { deletedAt: IsNull() },
+        order: { id: 'ASC' },
+      }),
+      this.subTypes.find({ where: { deletedAt: IsNull() } }),
+    ]);
+    return rows.map((row) => {
+      let keys: string[] = [];
+      try {
+        keys = Object.keys(JSON.parse(row.base) ?? {});
+      } catch {
+        keys = [];
+      }
+      return {
+        id: row.id,
+        keys,
+        subTypeCount: subTypes.filter((s) => s.fieldId === row.id).length,
+      };
+    });
+  }
 
   /** Todos los campos definidos, sin duplicar claves. */
   async findAll(): Promise<ElementField[]> {

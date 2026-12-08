@@ -1,12 +1,19 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { TypeService } from '../../../src/modules/type/type.service';
 import { Type } from '../../../src/modules/type/entities/type.entity';
-import { Repository } from 'typeorm';
-import { getRepositoryToken } from '@nestjs/typeorm';
+import { SubType } from '../../../src/modules/subtype/entities/subtype.entity';
 
+/**
+ * Lo básico de `TypeService` con el módulo de Nest. Las reglas de código,
+ * borrado y restauración están en
+ * `src/modules/subtype/type-subtype-catalog.spec.ts`.
+ */
 describe('TypeService', () => {
   let service: TypeService;
-  let repository: jest.Mocked<Repository<Type>>;
+  let types: jest.Mocked<Repository<Type>>;
+  let subTypes: jest.Mocked<Repository<SubType>>;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -14,17 +21,18 @@ describe('TypeService', () => {
         TypeService,
         {
           provide: getRepositoryToken(Type),
-          useValue: {
-            find: jest.fn(),
-          },
+          useValue: { find: jest.fn() },
+        },
+        {
+          provide: getRepositoryToken(SubType),
+          useValue: { find: jest.fn() },
         },
       ],
     }).compile();
 
     service = module.get<TypeService>(TypeService);
-    repository = module.get<jest.Mocked<Repository<Type>>>(
-      getRepositoryToken(Type),
-    );
+    types = module.get(getRepositoryToken(Type));
+    subTypes = module.get(getRepositoryToken(SubType));
   });
 
   it('debe estar definido', () => {
@@ -32,50 +40,33 @@ describe('TypeService', () => {
   });
 
   describe('findAllWithFields', () => {
-    it('debe retornar una lista de tipos con sus campos', async () => {
-      const expectedResult: Type[] = [
-        {
-          id: 1,
-          name: 'Type 1',
-          field: {
-            id: 1,
-            base: 'Field 1',
-            types: [],
-            createdAt: new Date(),
-            updatedAt: new Date(),
-            deletedAt: null,
-          },
-          elements: [],
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          deletedAt: null,
-        },
-        {
-          id: 2,
-          name: 'Type 2',
-          field: {
-            id: 1,
-            base: 'Field 1',
-            types: [],
-            createdAt: new Date(),
-            updatedAt: new Date(),
-            deletedAt: null,
-          },
-          elements: [],
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          deletedAt: null,
-        },
-        ,
-      ];
+    it('pide solo los tipos no borrados', async () => {
+      types.find.mockResolvedValue([]);
 
-      // Simulamos el comportamiento del método find
-      repository.find.mockResolvedValue(expectedResult);
+      await service.findAllWithFields();
 
-      const result = await service.findAllWithFields();
-      expect(result).toEqual(expectedResult);
-      expect(repository.find).toHaveBeenCalledWith({
-        relations: ['field'],
+      expect(types.find).toHaveBeenCalledWith({
+        where: { deletedAt: IsNull() },
+      });
+    });
+  });
+
+  describe('findAdminList', () => {
+    it('cuenta los subtipos activos de cada tipo', async () => {
+      types.find.mockResolvedValue([
+        { id: 1, name: 'A', code: 'A' } as Type,
+        { id: 2, name: 'B', code: 'B' } as Type,
+      ]);
+      subTypes.find.mockResolvedValue([
+        { id: 10, typeId: 1 } as SubType,
+        { id: 11, typeId: 1 } as SubType,
+      ]);
+
+      const result = await service.findAdminList(false);
+
+      expect(result.map((type) => type.subTypeCount)).toEqual([2, 0]);
+      expect(subTypes.find).toHaveBeenCalledWith({
+        where: { deletedAt: IsNull() },
       });
     });
   });

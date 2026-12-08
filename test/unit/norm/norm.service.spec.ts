@@ -1,20 +1,54 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { DataSource, QueryRunner } from 'typeorm';
+import { NotFoundException } from '@nestjs/common';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
+import { File as MulterFile } from 'multer';
 import { NormService } from '../../../src/modules/norm/services/norm.service';
 import { CreateNormDto } from '../../../src/modules/norm/dtos/create-norm.dto';
 import { Country } from '../../../src/modules/country/entities/country.entity';
-import { Type } from '../../../src/modules/type/entities/type.entity';
 import { Norm } from '../../../src/modules/norm/entities/norm.entity';
 import { Element } from '../../../src/modules/element/entities/element.entity';
-import { NotFoundException } from '../../../src/common/exceptions/custom.exception';
+import { SubType } from '../../../src/modules/subtype/entities/subtype.entity';
 
 describe('NormService', () => {
   let service: NormService;
-  let dataSource: DataSource;
-  let queryRunner: QueryRunner;
+  let queryRunner: {
+    connect: jest.Mock;
+    startTransaction: jest.Mock;
+    commitTransaction: jest.Mock;
+    rollbackTransaction: jest.Mock;
+    release: jest.Mock;
+    manager: {
+      findOne: jest.Mock;
+      find: jest.Mock;
+      save: jest.Mock;
+      remove: jest.Mock;
+    };
+  };
+
+  const normData = {
+    id: undefined,
+    name: 'Test Norm',
+    version: '1.0',
+    country: 1,
+    elements: [
+      {
+        subType: 1002,
+        specialItem: undefined,
+        sapReference: 'CV-15',
+        values: [{ key: 'power', value: '15' }],
+      },
+    ],
+  } as CreateNormDto;
+  const files = [
+    { fieldname: 'normFile', filename: 'norma.pdf' },
+  ] as MulterFile[];
+
+  const country = Object.assign(new Country(), { id: 1 });
+  const subType = Object.assign(new SubType(), { id: 1002 });
 
   beforeEach(async () => {
-    const mockQueryRunner = {
+    queryRunner = {
       connect: jest.fn(),
       startTransaction: jest.fn(),
       commitTransaction: jest.fn(),
@@ -22,7 +56,9 @@ describe('NormService', () => {
       release: jest.fn(),
       manager: {
         findOne: jest.fn(),
-        save: jest.fn(),
+        find: jest.fn().mockResolvedValue([]),
+        save: jest.fn(async (entity) => entity),
+        remove: jest.fn(),
       },
     };
 
@@ -31,125 +67,97 @@ describe('NormService', () => {
         NormService,
         {
           provide: DataSource,
-          useValue: {
-            createQueryRunner: jest.fn().mockReturnValue(mockQueryRunner),
-          },
+          useValue: { createQueryRunner: jest.fn(() => queryRunner) },
         },
+        { provide: getRepositoryToken(Norm), useValue: {} },
       ],
     }).compile();
 
     service = module.get<NormService>(NormService);
-    dataSource = module.get<DataSource>(DataSource);
-    queryRunner = dataSource.createQueryRunner();
   });
 
-  afterEach(() => {
-    jest.clearAllMocks();
-  });
+  /** País, norma existente (null = nueva) y subtipo, en el orden en que se buscan. */
+  const found = (...results: unknown[]) =>
+    results.forEach((result) =>
+      queryRunner.manager.findOne.mockResolvedValueOnce(result),
+    );
 
   describe('createNorm', () => {
-    const mockNormData: CreateNormDto = {
-      name: 'Test Norm',
-      version: '1.0',
-      countryId: 1,
-      elements: [
-        {
-          typeId: 1,
-          values: { key: 'value' },
-        },
-      ],
-    };
+    it('crea la norma con su archivo y sus elementos dentro de una transacción', async () => {
+      found(country, null, subType);
+      queryRunner.manager.save.mockImplementationOnce(async (norm: Norm) =>
+        Object.assign(norm, { id: 7 }),
+      );
 
-    it('should create a norm and its elements successfully', async () => {
-      const mockCountry = new Country();
-      const mockType = new Type();
-      const mockNorm = new Norm();
-      mockNorm.country = mockCountry;
-      mockNorm.name = mockNormData.name;
-      mockNorm.version = mockNormData.version;
-      const mockElement = new Element();
-      mockElement.norm = mockNorm;
-      mockElement.type = mockType;
-      mockElement.values = JSON.stringify(mockNormData.elements[0].values);
+      await service.createNorm(normData, files);
 
-      (queryRunner.manager.findOne as jest.Mock)
-        .mockResolvedValueOnce(mockCountry)
-        .mockResolvedValueOnce(mockType);
-
-      (queryRunner.manager.save as jest.Mock)
-        .mockResolvedValueOnce(mockNorm)
-        .mockResolvedValueOnce(mockElement);
-
-      await service.createNorm(mockNormData);
-
-      expect(queryRunner.connect).toHaveBeenCalled();
-      expect(queryRunner.startTransaction).toHaveBeenCalled();
       expect(queryRunner.manager.findOne).toHaveBeenCalledWith(Country, {
-        where: { id: mockNormData.countryId },
+        where: { id: 1 },
       });
-      expect(queryRunner.manager.save).toHaveBeenCalledWith(mockNorm);
-      expect(queryRunner.manager.findOne).toHaveBeenCalledWith(Type, {
-        where: { id: mockNormData.elements[0].typeId },
+      expect(queryRunner.manager.findOne).toHaveBeenCalledWith(SubType, {
+        where: { id: 1002 },
       });
-      expect(queryRunner.manager.save).toHaveBeenCalledWith(mockElement);
+      expect(queryRunner.manager.save).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          name: 'Test Norm',
+          version: '1.0',
+          country,
+          normFile: 'uploads/norma.pdf',
+        }),
+      );
+      const element: Element = queryRunner.manager.save.mock.calls[1][0];
+      expect(element).toBeInstanceOf(Element);
+      expect(element).toMatchObject({
+        subType,
+        sapReference: 'CV-15',
+        values: JSON.stringify([{ key: 'power', value: '15' }]),
+      });
+      expect(element.norm.id).toBe(7);
       expect(queryRunner.commitTransaction).toHaveBeenCalled();
       expect(queryRunner.release).toHaveBeenCalled();
     });
 
-    it('should throw NotFoundException if country is not found', async () => {
-      (queryRunner.manager.findOne as jest.Mock).mockResolvedValueOnce(null); // No Country
+    it('al editar, borra los elementos que ya no vienen en la petición', async () => {
+      const existing = Object.assign(new Norm(), { id: 7, elements: [] });
+      const stale = Object.assign(new Element(), { id: 99 });
+      found(country, existing, subType);
+      queryRunner.manager.find.mockResolvedValueOnce([stale]);
 
-      await expect(service.createNorm(mockNormData)).rejects.toThrow(
+      await service.createNorm({ ...normData, id: 7 }, files);
+
+      expect(queryRunner.manager.remove).toHaveBeenCalledWith(stale);
+      expect(queryRunner.commitTransaction).toHaveBeenCalled();
+    });
+
+    it('si el país no existe, lanza 404 y revierte', async () => {
+      found(null);
+
+      await expect(service.createNorm(normData, files)).rejects.toThrow(
         new NotFoundException('Country not found'),
       );
+      expect(queryRunner.rollbackTransaction).toHaveBeenCalled();
+      expect(queryRunner.commitTransaction).not.toHaveBeenCalled();
+      expect(queryRunner.release).toHaveBeenCalled();
+    });
 
-      expect(queryRunner.connect).toHaveBeenCalled();
-      expect(queryRunner.startTransaction).toHaveBeenCalled();
-      expect(queryRunner.manager.findOne).toHaveBeenCalledWith(Country, {
-        where: { id: mockNormData.countryId },
-      });
+    it('si el subtipo no existe, lanza 404 y revierte', async () => {
+      found(country, null, null);
+
+      await expect(service.createNorm(normData, files)).rejects.toThrow(
+        new NotFoundException('SubType not found'),
+      );
       expect(queryRunner.rollbackTransaction).toHaveBeenCalled();
       expect(queryRunner.release).toHaveBeenCalled();
     });
 
-    it('should throw NotFoundException if type is not found', async () => {
-      const mockCountry = new Country();
+    it('revierte si falla cualquier guardado', async () => {
+      found(country, null);
+      queryRunner.manager.save.mockRejectedValueOnce(new Error('Save Error'));
 
-      (queryRunner.manager.findOne as jest.Mock)
-        .mockResolvedValueOnce(mockCountry)
-        .mockResolvedValueOnce(null);
-
-      await expect(service.createNorm(mockNormData)).rejects.toThrow(
-        new NotFoundException('Type not found'),
-      );
-
-      expect(queryRunner.connect).toHaveBeenCalled();
-      expect(queryRunner.startTransaction).toHaveBeenCalled();
-      expect(queryRunner.manager.findOne).toHaveBeenCalledWith(Country, {
-        where: { id: mockNormData.countryId },
-      });
-      expect(queryRunner.manager.findOne).toHaveBeenCalledWith(Type, {
-        where: { id: mockNormData.elements[0].typeId },
-      });
-      expect(queryRunner.rollbackTransaction).toHaveBeenCalled();
-      expect(queryRunner.release).toHaveBeenCalled();
-    });
-
-    it('should rollback transaction if any error occurs', async () => {
-      const mockCountry = new Country();
-      (queryRunner.manager.findOne as jest.Mock).mockResolvedValueOnce(
-        mockCountry,
-      );
-      (queryRunner.manager.save as jest.Mock).mockRejectedValueOnce(
-        new Error('Save Error'),
-      );
-
-      await expect(service.createNorm(mockNormData)).rejects.toThrow(
+      await expect(service.createNorm(normData, files)).rejects.toThrow(
         'Save Error',
       );
-
-      expect(queryRunner.connect).toHaveBeenCalled();
-      expect(queryRunner.startTransaction).toHaveBeenCalled();
       expect(queryRunner.rollbackTransaction).toHaveBeenCalled();
       expect(queryRunner.release).toHaveBeenCalled();
     });

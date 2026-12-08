@@ -1,9 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ElementController } from '../../../src/modules/element/element.controller';
 import { ElementService } from '../../../src/modules/element/services/element.service';
+import { SpecialItemService } from '../../../src/modules/element/services/special-item.service';
 import { Element } from '../../../src/modules/element/entities/element.entity';
 import { ElementResponseDto } from '../../../src/modules/element/dtos/element.dto';
-import { Field } from '../../../src/modules/field/entities/field.entity';
 
 describe('ElementController', () => {
   let controller: ElementController;
@@ -19,6 +19,7 @@ describe('ElementController', () => {
             getElementsByFilters: jest.fn(),
           },
         },
+        { provide: SpecialItemService, useValue: {} },
       ],
     }).compile();
 
@@ -31,87 +32,71 @@ describe('ElementController', () => {
   });
 
   describe('getElementsByFilters', () => {
-    it('should return an array of ElementResponseDto', async () => {
-      const mockField = new Field();
-      const mockElements: Element[] = [
+    it('devuelve los elementos con su subtipo y la norma con su país', async () => {
+      const mockElements = [
         {
           id: 1,
           values: JSON.stringify({ key: 'value' }),
-          type: {
-            id: 1,
-            name: 'Type 1',
-            elements: [],
-            field: mockField,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-            deletedAt: new Date(),
-          },
+          sapReference: 'CV-15KVA',
+          subType: { id: 1002, name: 'Convencional', code: 'CV' },
           norm: {
             id: 1,
             name: 'Norm 1',
             version: '1.0',
-            elements: [],
-            country: {
-              id: 1,
-              name: 'Country 1',
-              norms: [],
-              createdAt: new Date(),
-              updatedAt: new Date(),
-              deletedAt: new Date(),
-            },
-            createdAt: new Date(),
-            updatedAt: new Date(),
-            deletedAt: new Date(),
+            country: { id: 1, name: 'Colombia', isoCode: 'CO' },
           },
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          deletedAt: new Date(),
         },
-      ];
+      ] as unknown as Element[];
 
-      const expectedResponse: ElementResponseDto[] = mockElements.map(
-        (element) => {
-          const elementResponseDto = new ElementResponseDto();
-          elementResponseDto.id = element.id;
-          elementResponseDto.values = JSON.parse(element.values);
-          elementResponseDto.type = {
-            id: element.type.id,
-            name: element.type.name,
-          };
-          elementResponseDto.norm = {
-            id: element.norm.id,
-            name: element.norm.name,
-            version: element.norm.version,
-            country: {
-              id: element.norm.country.id,
-              name: element.norm.country.name,
-            },
-          };
-          return elementResponseDto;
-        },
-      );
+      const expectedResponse: ElementResponseDto[] = [
+        Object.assign(new ElementResponseDto(), {
+          id: 1,
+          values: { key: 'value' },
+          subType: { id: 1002, name: 'Convencional' },
+          norm: {
+            id: 1,
+            name: 'Norm 1',
+            version: '1.0',
+            country: { id: 1, name: 'Colombia', isoCode: 'CO' },
+          },
+        }),
+      ];
 
       (elementService.getElementsByFilters as jest.Mock).mockResolvedValue(
         mockElements,
       );
 
-      const result = await controller.getElementsByFilters(1, 'test');
+      const result = await controller.getElementsByFilters(
+        1,
+        'test',
+        'Convencional',
+        'CV',
+      );
 
       expect(elementService.getElementsByFilters).toHaveBeenCalledWith(
         1,
         'test',
+        'Convencional',
+        'CV',
       );
       expect(result).toEqual(expectedResponse);
     });
 
-    it('should return an empty array if no elements are found', async () => {
+    it('devuelve un arreglo vacío si no hay elementos', async () => {
       (elementService.getElementsByFilters as jest.Mock).mockResolvedValue([]);
 
-      const result = await controller.getElementsByFilters(1, 'non-existing');
+      const result = await controller.getElementsByFilters(
+        1,
+        'non-existing',
+        undefined,
+        undefined,
+      );
 
       expect(elementService.getElementsByFilters).toHaveBeenCalledWith(
         1,
         'non-existing',
+        undefined,
+        undefined,
       );
       expect(result).toEqual([]);
     });
