@@ -19,8 +19,18 @@ describe('DesignCodeGenerationService', () => {
     materialValue: string,
     materialMissing: boolean,
   ) => [
-    { key: DesignCodeSegmentKey.FASE, label: 'Fase', value: '1', isMissing: false },
-    { key: DesignCodeSegmentKey.POTENCIA, label: 'Potencia', value: 'D', isMissing: false },
+    {
+      key: DesignCodeSegmentKey.FASE,
+      label: 'Fase',
+      value: '1',
+      isMissing: false,
+    },
+    {
+      key: DesignCodeSegmentKey.POTENCIA,
+      label: 'Potencia',
+      value: 'D',
+      isMissing: false,
+    },
     {
       key: DesignCodeSegmentKey.TENSION_PRIMARIA,
       label: 'Tensión primaria',
@@ -33,7 +43,12 @@ describe('DesignCodeGenerationService', () => {
       value: 'A',
       isMissing: false,
     },
-    { key: DesignCodeSegmentKey.ANIO, label: 'Año', value: yearValue, isMissing: false },
+    {
+      key: DesignCodeSegmentKey.ANIO,
+      label: 'Año',
+      value: yearValue,
+      isMissing: false,
+    },
     {
       key: DesignCodeSegmentKey.MO,
       label: 'Material del núcleo',
@@ -46,7 +61,12 @@ describe('DesignCodeGenerationService', () => {
       value: materialValue,
       isMissing: materialMissing,
     },
-    { key: DesignCodeSegmentKey.PAIS, label: 'País', value: 'CO', isMissing: false },
+    {
+      key: DesignCodeSegmentKey.PAIS,
+      label: 'País',
+      value: 'CO',
+      isMissing: false,
+    },
     {
       key: DesignCodeSegmentKey.SUFIJO_FINAL,
       label: 'Sufijo final',
@@ -55,14 +75,37 @@ describe('DesignCodeGenerationService', () => {
     },
   ];
 
-  const defaultSegmentMapping = {
-    [DesignCodeSapSegmentName.FASE]: 0,
-    [DesignCodeSapSegmentName.POTENCIA]: 1,
-    [DesignCodeSapSegmentName.TENSION_PRIMARIA]: 2,
-    [DesignCodeSapSegmentName.TENSION_SECUNDARIA]: 3,
-    [DesignCodeSapSegmentName.SUFIJO_FINAL]: 4,
-    [DesignCodeSapSegmentName.PAIS_CODE]: 7,
-  };
+  /** Foto v1 de `1-25-220-120-CV-CTY-NTCA-CO-ST`, como la guarda la migración. */
+  const v1Snapshot = (
+    values: string[] = '1-25-220-120-CV-CTY-NTCA-CO-ST'.split('-'),
+  ) =>
+    JSON.stringify(
+      [
+        ['ELEMENT_FIELD', 'phases', DesignCodeSapSegmentName.FASE],
+        ['ELEMENT_FIELD', 'power', DesignCodeSapSegmentName.POTENCIA],
+        [
+          'ELEMENT_FIELD',
+          'primaryVoltage',
+          DesignCodeSapSegmentName.TENSION_PRIMARIA,
+        ],
+        [
+          'ELEMENT_FIELD',
+          'secondaryVoltage',
+          DesignCodeSapSegmentName.TENSION_SECUNDARIA,
+        ],
+        ['SUBTYPE_CODE', null, DesignCodeSapSegmentName.SUFIJO_FINAL],
+        ['ELEMENT_FIELD', 'connection', null],
+        ['NORM_NAME', null, null],
+        ['COUNTRY_ISO', null, DesignCodeSapSegmentName.PAIS_CODE],
+        ['ELEMENT_FIELD', 'specification', null],
+      ].map(([source, fieldKey, role], position) => ({
+        position,
+        source,
+        fieldKey,
+        role,
+        value: values[position],
+      })),
+    );
 
   const powerLetterRows = [
     {
@@ -85,7 +128,6 @@ describe('DesignCodeGenerationService', () => {
   let powerLetterService: any;
   let primaryTensionLetterService: any;
   let secondaryTensionLetterService: any;
-  let sapSegmentMappingService: any;
   let suffixFormatService: any;
   let service: DesignCodeGenerationService;
 
@@ -107,15 +149,14 @@ describe('DesignCodeGenerationService', () => {
       }),
     } as unknown as DataSource;
 
-    powerLetterService = { findAll: jest.fn().mockResolvedValue(powerLetterRows) };
+    powerLetterService = {
+      findAll: jest.fn().mockResolvedValue(powerLetterRows),
+    };
     primaryTensionLetterService = {
       findAll: jest.fn().mockResolvedValue(primaryTensionRows),
     };
     secondaryTensionLetterService = {
       findAll: jest.fn().mockResolvedValue(secondaryTensionRows),
-    };
-    sapSegmentMappingService = {
-      getIndexMap: jest.fn().mockResolvedValue(defaultSegmentMapping),
     };
     suffixFormatService = {
       getDefault: jest.fn().mockResolvedValue({
@@ -128,13 +169,13 @@ describe('DesignCodeGenerationService', () => {
       powerLetterService,
       primaryTensionLetterService,
       secondaryTensionLetterService,
-      sapSegmentMappingService,
       suffixFormatService,
     );
 
     elementRepo.findOne.mockResolvedValue({
       id: 1,
       sapReference: '1-25-220-120-CV-CTY-NTCA-CO-ST',
+      sapReferenceSegments: v1Snapshot(),
     });
   });
 
@@ -161,8 +202,12 @@ describe('DesignCodeGenerationService', () => {
     );
   });
 
-  it('rejects when the element has no SAP reference', async () => {
-    elementRepo.findOne.mockResolvedValue({ id: 1, sapReference: null });
+  it('rejects when the element has no segment snapshot', async () => {
+    elementRepo.findOne.mockResolvedValue({
+      id: 1,
+      sapReference: '1-25-220-120-CV-CTY-NTCA-CO-ST',
+      sapReferenceSegments: null,
+    });
 
     await expect(service.generate(validDto)).rejects.toBeInstanceOf(
       BadRequestException,
@@ -243,20 +288,57 @@ describe('DesignCodeGenerationService', () => {
     );
   });
 
-  it('rejects when the SAP reference has fewer segments than the configured mapping expects', async () => {
+  it('rejects when the snapshot lacks a role the design code needs', async () => {
+    const withoutPower = JSON.parse(v1Snapshot()).map((segment: any) =>
+      segment.role === DesignCodeSapSegmentName.POTENCIA
+        ? { ...segment, role: null }
+        : segment,
+    );
     elementRepo.findOne.mockResolvedValue({
       id: 1,
-      sapReference: '1-25-220-120',
+      sapReference: '1-25-220-120-CV-CTY-NTCA-CO-ST',
+      sapReferenceSegments: JSON.stringify(withoutPower),
     });
 
-    await expect(service.generate(validDto)).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+    await expect(service.generate(validDto)).rejects.toThrow(/Potencia/);
+  });
+
+  it('uses the snapshot, not the text, when the reference was written by hand', async () => {
+    designRepo.findOne.mockResolvedValue(null);
+    elementRepo.findOne.mockResolvedValue({
+      id: 1,
+      sapReference: '1-25-ESPECIAL',
+      sapReferenceManual: true,
+      sapReferenceSegments: v1Snapshot(),
+    });
+
+    const result = await service.generate(validDto);
+
+    expect(result.code).toBe(`1DAA${currentYearSuffix}MOAL-CO CV`);
+  });
+
+  it('gives the same code when the format puts the segments in another order', async () => {
+    designRepo.findOne.mockResolvedValue(null);
+    const reordered = JSON.parse(v1Snapshot())
+      .reverse()
+      .map((segment: any, position: number) => ({ ...segment, position }));
+    elementRepo.findOne.mockResolvedValue({
+      id: 1,
+      sapReference: 'ST-CO-NTCA-CTY-CV-120-220-25-1',
+      sapReferenceSegments: JSON.stringify(reordered),
+    });
+
+    const result = await service.generate(validDto);
+
+    expect(result.code).toBe(`1DAA${currentYearSuffix}MOAL-CO CV`);
   });
 
   it('appends the default disambiguation suffix when the base code already exists', async () => {
     designRepo.findOne
-      .mockResolvedValueOnce({ id: 99, code: `1DAA${currentYearSuffix}MOAL-CO CV` }) // base code exists
+      .mockResolvedValueOnce({
+        id: 99,
+        code: `1DAA${currentYearSuffix}MOAL-CO CV`,
+      }) // base code exists
       .mockResolvedValueOnce(null); // first alternative (suffix "A") is free
 
     const result = await service.generate(validDto);
@@ -269,7 +351,13 @@ describe('DesignCodeGenerationService', () => {
       suffixPattern: DesignCodeSuffixPattern.LETTER_SUFFIX,
       moMissing: false,
       materialDevanadoMissing: false,
-      segments: expectedSegments(`${currentYearSuffix}A`, 'MO', false, 'AL', false),
+      segments: expectedSegments(
+        `${currentYearSuffix}A`,
+        'MO',
+        false,
+        'AL',
+        false,
+      ),
     });
   });
 });

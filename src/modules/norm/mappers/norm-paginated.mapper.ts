@@ -51,5 +51,6 @@ export class NormPaginatedMapper {
       },
     },
     sapReference: element.sapReference,
+    sapReferenceManual: Boolean(element.sapReferenceManual),
   });
 }

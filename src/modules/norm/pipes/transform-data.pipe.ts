@@ -8,6 +8,12 @@ import { plainToInstance } from 'class-transformer';
 import { CreateNormDto } from '../dtos/create-norm.dto';
 import { validate } from 'class-validator';
 
+const parseManualFlag = (raw: unknown): boolean | undefined => {
+  if (raw === 'true' || raw === true) return true;
+  if (raw === 'false' || raw === false) return false;
+  return undefined;
+};
+
 @Injectable()
 export class TransformAndValidatePipe implements PipeTransform {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -22,6 +28,11 @@ export class TransformAndValidatePipe implements PipeTransform {
         subType: parseInt(value[`elements[${index}].subType`], 10),
         specialItem: parseInt(value[`elements[${index}].specialItem`], 10),
         sapReference: value[`elements[${index}].sapReference`],
+        // Ausente = cliente anterior a la referencia configurable (ver
+        // LEGACY_CLIENT_MANUAL_FALLBACK); "true"/"false" = cliente nuevo.
+        sapReferenceManual: parseManualFlag(
+          value[`elements[${index}].sapReferenceManual`],
+        ),
         values: [],
       };
 

@@ -13,6 +13,7 @@ import { Element } from '../element/entities/element.entity';
 import { DesignType } from '../design/entities/design-type.entity';
 import { CreateSubTypeDto, UpdateSubTypeDto } from './dtos/subtype-admin.dto';
 import { comparableName, isUniqueViolation } from '../type/catalog-code';
+import { ElementFormatService } from '../element-format/services/element-format.service';
 
 export type SubTypeWithUsage = SubType & {
   elementCount: number;
@@ -32,6 +33,7 @@ export class SubTypeService {
     private readonly designTypeRepository: Repository<DesignType>,
     @InjectRepository(Element)
     private readonly elementRepository: Repository<Element>,
+    private readonly sapReferenceFormats: ElementFormatService,
   ) {}
 
   /** Los subtipos activos de un tipo: lo que ofrece el selector del cliente. */
@@ -84,7 +86,7 @@ export class SubTypeService {
         `El tipo ${type.name} está borrado; restáuralo antes de agregarle subtipos`,
       );
     }
-    await this.assertFieldExists(dto.fieldId);
+    await this.assertFieldExists(dto.fieldId, dto.typeId);
     await this.assertDesignTypeExists(dto.designTypeId);
     await this.assertNameAvailable(dto.name, dto.typeId);
     await this.assertCodeAvailable(dto.code);
@@ -128,7 +130,7 @@ export class SubTypeService {
       changes.code = dto.code;
     }
     if (fieldChanges) {
-      await this.assertFieldExists(dto.fieldId);
+      await this.assertFieldExists(dto.fieldId, subType.typeId);
       changes.fieldId = dto.fieldId;
     }
     if (dto.name !== undefined && dto.name !== subType.name) {
@@ -246,13 +248,18 @@ export class SubTypeService {
     }
   }
 
-  private async assertFieldExists(id: number): Promise<void> {
+  /**
+   * El campo debe existir y tener todas las claves que usa la referencia SAP
+   * activa del tipo (change sap-reference-format).
+   */
+  private async assertFieldExists(id: number, typeId: number): Promise<void> {
     const field = await this.fieldRepository.findOne({
       where: { id, deletedAt: IsNull() },
     });
     if (!field) {
       throw new BadRequestException(`El campo ${id} no existe`);
     }
+    await this.sapReferenceFormats.assertFieldCompatible(typeId, field);
   }
 
   private async assertDesignTypeExists(id: number): Promise<void> {

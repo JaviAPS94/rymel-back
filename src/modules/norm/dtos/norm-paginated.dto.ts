@@ -80,5 +80,9 @@ export class ElementOutputDto {
   @IsNotEmpty()
   values: Record<string, any>;
   sapReference: string;
+  @ApiProperty({
+    description: 'La referencia la escribió el usuario; no se recalcula',
+  })
+  sapReferenceManual: boolean;
   subType: SubTypeDto;
 }
