@@ -24,6 +24,33 @@ export class Element {
   @Column({ name: 'sap_refence', nullable: true })
   sapReference: string;
 
+  /** Versión de `element_format` con la que se calculó la referencia. */
+  @Column({ name: 'sap_reference_format_id', type: 'int', nullable: true })
+  sapReferenceFormatId: number | null;
+
+  /**
+   * Foto JSON de los segmentos calculados (`SnapshotSegment[]`), con su rol.
+   * El código de diseño lee de aquí, nunca parte el texto.
+   */
+  @Column('nvarchar', {
+    name: 'sap_reference_segments',
+    length: 'max',
+    nullable: true,
+  })
+  sapReferenceSegments: string | null;
+
+  /** El texto lo escribió el usuario; no se recalcula. */
+  @Column({ name: 'sap_reference_manual', type: 'bit', default: false })
+  sapReferenceManual: boolean;
+
+  /** Descripción para el ERP (`TRAFO 1F 25KVA 220/120 CG ST`). La calcula el back. */
+  @Column({ type: 'nvarchar', length: 255, nullable: true })
+  description: string | null;
+
+  /** Versión de `element_format` (descripción) con la que se calculó. */
+  @Column({ name: 'description_format_id', type: 'int', nullable: true })
+  descriptionFormatId: number | null;
+
   @ManyToOne(() => Norm, (norm) => norm.elements)
   @JoinColumn({ name: 'norm_id' })
   norm: Norm;

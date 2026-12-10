@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsNotEmpty,
   IsOptional,
   ValidateNested,
@@ -72,7 +73,18 @@ export class ElementDto {
   specialItem: number;
   @ApiProperty({
     example: '3-1000-13200-220-PR-Dyn5-ANSI-EC-P1',
-    required: true,
+    required: false,
+    description:
+      'Solo se respeta si `sapReferenceManual` es true; si no, la calcula el back',
   })
-  sapReference: string;
+  @IsOptional()
+  sapReference?: string;
+  @ApiProperty({
+    example: false,
+    required: false,
+    description: 'La referencia la escribió el usuario a mano',
+  })
+  @IsOptional()
+  @IsBoolean()
+  sapReferenceManual?: boolean;
 }

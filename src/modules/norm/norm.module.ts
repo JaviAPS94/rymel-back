@@ -5,9 +5,13 @@ import { NormSpecificationService } from './services/norm-specification.service'
 import { NormSpecification } from './entities/norm-specification.entity';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Norm } from './entities/norm.entity';
+import { ElementFormatModule } from '../element-format/element-format.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([NormSpecification, Norm])],
+  imports: [
+    TypeOrmModule.forFeature([NormSpecification, Norm]),
+    ElementFormatModule,
+  ],
   controllers: [NormController],
   providers: [NormService, NormSpecificationService],
 })

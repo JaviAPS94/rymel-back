@@ -1,0 +1,1286 @@
+[
+  {
+    "id": 1014,
+    "sapReference": "3-100-100-100-CV-CVY-NTCA-CO-B",
+    "subTypeCode": "CV",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "EC",
+    "values": [
+      {
+        "key": "phases",
+        "value": "3"
+      },
+      {
+        "key": "power",
+        "value": "100"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "connection",
+        "value": "CVY"
+      },
+      {
+        "key": "specification",
+        "value": "B"
+      }
+    ]
+  },
+  {
+    "id": 1015,
+    "sapReference": "1-1000-1000-1000-CV-CBU-NTCA-CO-ST",
+    "subTypeCode": "CV",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "EC",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "1000"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "connection",
+        "value": "CBU"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      },
+      {
+        "key": "accesories",
+        "value": "[{\"id\":2634,\"reference\":\"10010005\",\"description\":\"ACEITE DIELECTRICO R-TEM FLUIDO\",\"semiFinished\":{\"id\":4,\"name\":\"TanquePintado\",\"code\":\"TANQUEPINTADO\"}},{\"id\":17537,\"reference\":\"18010012\",\"description\":\"AGUA DESTILADA\",\"semiFinished\":{\"id\":2,\"name\":\"Núcleo\",\"code\":\"NUCLEO\"}}]"
+      }
+    ]
+  },
+  {
+    "id": 2014,
+    "sapReference": "1-100-100-100-CV-CGT-NTCA-CO-ST",
+    "subTypeCode": "CV",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "100"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "connection",
+        "value": "CGT"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 2015,
+    "sapReference": "3-100-100-100-CV-CTY-NTCA-CO-ST",
+    "subTypeCode": "CV",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "3"
+      },
+      {
+        "key": "power",
+        "value": "100"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "connection",
+        "value": "CTY"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 2016,
+    "sapReference": "1-100-100-100-CV-CVT-NTCA-CO-ST",
+    "subTypeCode": "CV",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "100"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "connection",
+        "value": "CVT"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 2017,
+    "sapReference": "3-100-100-100-CV-CTY-NTCC-GT-ST",
+    "subTypeCode": "CV",
+    "typeCode": "TRAFO",
+    "normName": "NTCC",
+    "countryIso": "GT",
+    "values": [
+      {
+        "key": "phases",
+        "value": "3"
+      },
+      {
+        "key": "power",
+        "value": "100"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "connection",
+        "value": "CTY"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 2018,
+    "sapReference": "1-100-100-100-CVTC-CTY-NTCA-EC-ST",
+    "subTypeCode": "CVTC",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "EC",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "100"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "connection",
+        "value": "CTY"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 2019,
+    "sapReference": "1-100-100-100-CVTC-CVT-NTCA-CO-ST",
+    "subTypeCode": "CVTC",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "100"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "connection",
+        "value": "CVT"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 2020,
+    "sapReference": "3-1000-1000-1000-CV-CVT-NTCA-CO-ST",
+    "subTypeCode": "CV",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "3"
+      },
+      {
+        "key": "power",
+        "value": "1000"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "connection",
+        "value": "CVT"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 2021,
+    "sapReference": "1-1000-1000-1000-CVTC-CVT-NTCA-CO-ST",
+    "subTypeCode": "CVTC",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "1000"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "connection",
+        "value": "CVT"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 2022,
+    "sapReference": "1-1000-1000-1000-CVTC-1000-NTCA-CO-ST",
+    "subTypeCode": "CVTC",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "1000"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "connection",
+        "value": "1000"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 2023,
+    "sapReference": "1-1500-1000-1000-CV-CVT-NTCC-CO-ST",
+    "subTypeCode": "CV",
+    "typeCode": "TRAFO",
+    "normName": "NTCC",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "1500"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "connection",
+        "value": "CVT"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 2024,
+    "sapReference": "1-100-100-100-CVTR-CVT-NTCC-CO-ST",
+    "subTypeCode": "CVTR",
+    "typeCode": "TRAFO",
+    "normName": "NTCC",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "100"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "connection",
+        "value": "CVT"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 2025,
+    "sapReference": "1-1345-1345-1345-CVTR-CTY-NTCA-GT-ST",
+    "subTypeCode": "CVTR",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "GT",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "1345"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "1345"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "1345"
+      },
+      {
+        "key": "connection",
+        "value": "CTY"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 2026,
+    "sapReference": "1-1500-1000-5554-AUFM-CMY-NTCB-JM-B",
+    "subTypeCode": "AUFM",
+    "typeCode": "TRAFO",
+    "normName": "NTCB",
+    "countryIso": "JM",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "1500"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "5554"
+      },
+      {
+        "key": "connection",
+        "value": "CMY"
+      },
+      {
+        "key": "specification",
+        "value": "B"
+      }
+    ]
+  },
+  {
+    "id": 2027,
+    "sapReference": "1-100-100-100-CVTR-CVT-NTCD-GY-ST",
+    "subTypeCode": "CVTR",
+    "typeCode": "TRAFO",
+    "normName": "NTCD",
+    "countryIso": "GY",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "100"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "connection",
+        "value": "CVT"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 2028,
+    "sapReference": "1-1000-1000-1000-CVFM-CVT-NTCD-GY-ST",
+    "subTypeCode": "CVFM",
+    "typeCode": "TRAFO",
+    "normName": "NTCD",
+    "countryIso": "GY",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "1000"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "connection",
+        "value": "CVT"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 2029,
+    "sapReference": "1-1000-1000-1000-CVTR-CVT-NTCD-GY-ST",
+    "subTypeCode": "CVTR",
+    "typeCode": "TRAFO",
+    "normName": "NTCD",
+    "countryIso": "GY",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "1000"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "connection",
+        "value": "CVT"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 2033,
+    "sapReference": "3-666-666-666-CVTC-CBU-NTCD-JM-ST",
+    "subTypeCode": "CVTC",
+    "typeCode": "TRAFO",
+    "normName": "NTCD",
+    "countryIso": "JM",
+    "values": [
+      {
+        "key": "phases",
+        "value": "3"
+      },
+      {
+        "key": "power",
+        "value": "666"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "666"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "666"
+      },
+      {
+        "key": "connection",
+        "value": "CBU"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 2035,
+    "sapReference": "1-666-666-666-CVTR-CVE-NTCDEmcali-CO-ST",
+    "subTypeCode": "CVTR",
+    "typeCode": "TRAFO",
+    "normName": "NTCDEmcali",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "666"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "666"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "666"
+      },
+      {
+        "key": "connection",
+        "value": "CVE"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 2036,
+    "sapReference": "1-555-555-555-CVTR-VBT-NTCA-GT-ST",
+    "subTypeCode": "CVTR",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "GT",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "555"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "555"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "555"
+      },
+      {
+        "key": "connection",
+        "value": "VBT"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      },
+      {
+        "key": "accesories",
+        "value": "[{\"id\":16599,\"reference\":\"06010586\",\"description\":\"FLOTADOR PARA NIVEL DE ACEITE\",\"semiFinished\":{\"id\":4,\"name\":\"TanquePintado\",\"code\":\"TANQUEPINTADO\"}},{\"id\":16513,\"reference\":\"PAC-3-45-13.2-440-CV\",\"description\":\"PARTE ACTIVA COMPRAS 3-45-13.2-220-CV\",\"semiFinished\":{\"id\":5,\"name\":\"EnsambleFinal\",\"code\":\"ENSAMBLEFINAL\"}}]"
+      }
+    ]
+  },
+  {
+    "id": 2037,
+    "sapReference": "3-666-666-666-SEF-CVM-ENSA-EC-ST",
+    "subTypeCode": "SEF",
+    "typeCode": "TRAFO",
+    "normName": "ENSA",
+    "countryIso": "EC",
+    "values": [
+      {
+        "key": "phases",
+        "value": "3"
+      },
+      {
+        "key": "power",
+        "value": "666"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "666"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "666"
+      },
+      {
+        "key": "connection",
+        "value": "CVM"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 2038,
+    "sapReference": "1-1234-1234-1234-CVFM-CVF-ENSA-EC-B",
+    "subTypeCode": "CVFM",
+    "typeCode": "TRAFO",
+    "normName": "ENSA",
+    "countryIso": "EC",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "1234"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "1234"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "1234"
+      },
+      {
+        "key": "connection",
+        "value": "CVF"
+      },
+      {
+        "key": "specification",
+        "value": "B"
+      },
+      {
+        "key": "otraPrueba",
+        "value": "prueba"
+      }
+    ]
+  },
+  {
+    "id": 2040,
+    "sapReference": "1-100-100-100-CVTC-CVT-L1COD-EC-ST",
+    "subTypeCode": "CVTC",
+    "typeCode": "TRAFO",
+    "normName": "L1COD",
+    "countryIso": "EC",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "100"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "connection",
+        "value": "CVT"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 2041,
+    "sapReference": "1-1000-1000-1000-CVTR-CVT-NTCA-CO-ST",
+    "subTypeCode": "CVTR",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "1000"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "connection",
+        "value": "CVT"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      },
+      {
+        "key": "accesories",
+        "value": "[{\"id\":16599,\"reference\":\"06010586\",\"description\":\"FLOTADOR PARA NIVEL DE ACEITE\",\"semiFinished\":{\"id\":4,\"name\":\"TanquePintado\",\"code\":\"TANQUEPINTADO\"}},{\"id\":21555,\"reference\":\"NC-1-25-15-AV5.\",\"description\":\"NUCLEO COMPRAS 1F 25KVA 15KV AV5.1\",\"semiFinished\":{\"id\":1,\"name\":\"Bobina\",\"code\":\"BOBINA\"}},{\"id\":30101,\"reference\":\"0100237\",\"description\":\"MALLA AISLANTE PRECARGADA GT-660\",\"semiFinished\":{\"id\":2,\"name\":\"Núcleo\",\"code\":\"NUCLEO\"}}]"
+      }
+    ]
+  },
+  {
+    "id": 3041,
+    "sapReference": "1-1000-1000-1000-CV-CVT-NTCA-CO-ST",
+    "subTypeCode": "CV",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "1000"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "connection",
+        "value": "CVT"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      },
+      {
+        "key": "accesories",
+        "value": "\"[{\\\"id\\\":16599,\\\"reference\\\":\\\"06010586\\\",\\\"description\\\":\\\"FLOTADOR PARA NIVEL DE ACEITE\\\",\\\"semiFinished\\\":{\\\"id\\\":4,\\\"name\\\":\\\"TanquePintado\\\",\\\"code\\\":\\\"TANQUEPINTADO\\\"}}]\""
+      }
+    ]
+  },
+  {
+    "id": 3042,
+    "sapReference": "3-1000-1000-1000-CV-100-NTCA-CO-ST",
+    "subTypeCode": "CV",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "3"
+      },
+      {
+        "key": "power",
+        "value": "1000"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "connection",
+        "value": "100"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      },
+      {
+        "key": "accesories",
+        "value": "[{\"id\":15986,\"reference\":\"06010573\",\"description\":\"INDICADOR NIVEL ACEITE CON CONTACTOS AXI\",\"semiFinished\":{\"id\":4,\"name\":\"TanquePintado\",\"code\":\"TANQUEPINTADO\"}},{\"id\":4388,\"reference\":24000049,\"description\":\"CAJA CONTROL PLASTICA 30x30x17 PR1004/17\",\"semiFinished\":{\"id\":5,\"name\":\"EnsambleFinal\",\"code\":\"ENSAMBLEFINAL\"}}]"
+      },
+      {
+        "key": "fdfdf",
+        "value": "1123dfsfsfdf"
+      }
+    ]
+  },
+  {
+    "id": 3043,
+    "sapReference": "3-100-100-100-CV-CVT-NTCA-CO-ST",
+    "subTypeCode": "CV",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "3"
+      },
+      {
+        "key": "power",
+        "value": "100"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "connection",
+        "value": "CVT"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      },
+      {
+        "key": "accesories",
+        "value": "[{\"id\":40886,\"reference\":\"0032972\",\"description\":\"TCPR 3000/5A 5VA CL5P20 PP01\",\"semiFinished\":{\"id\":5,\"name\":\"EnsambleFinal\",\"code\":\"ENSAMBLEFINAL\"}},{\"id\":15986,\"reference\":\"06010573\",\"description\":\"INDICADOR NIVEL ACEITE CON CONTACTOS AXI\",\"semiFinished\":{\"id\":4,\"name\":\"TanquePintado\",\"code\":\"TANQUEPINTADO\"}}]"
+      }
+    ]
+  },
+  {
+    "id": 3044,
+    "sapReference": "3-100-100-100-CVTC-CVT-NTCA-CO-ST",
+    "subTypeCode": "CVTC",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "3"
+      },
+      {
+        "key": "power",
+        "value": "100"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "connection",
+        "value": "CVT"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      },
+      {
+        "key": "pintura",
+        "value": "verde"
+      }
+    ]
+  },
+  {
+    "id": 3045,
+    "sapReference": "3-1000-1000-1000-CVTC-CBY-NTCA-CO-ST",
+    "subTypeCode": "CVTC",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "3"
+      },
+      {
+        "key": "power",
+        "value": "1000"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "connection",
+        "value": "CBY"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      },
+      {
+        "key": "pintura",
+        "value": "verde"
+      }
+    ]
+  },
+  {
+    "id": 3046,
+    "sapReference": "1-1000-1000-1000-CVFM-CVT-NTCA-CO-ST",
+    "subTypeCode": "CVFM",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "1000"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "connection",
+        "value": "CVT"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      },
+      {
+        "key": "archivo",
+        "value": "uploads/elements[4].values[6].value-1743964139982-20799166.pdf"
+      }
+    ]
+  },
+  {
+    "id": 3047,
+    "sapReference": "1-100-100-100-CV-100-NTCB-EC-ST",
+    "subTypeCode": "CV",
+    "typeCode": "TRAFO",
+    "normName": "NTCB",
+    "countryIso": "EC",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "100"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "100"
+      },
+      {
+        "key": "connection",
+        "value": "100"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      },
+      {
+        "key": "accesories",
+        "value": "[{\"id\":11059,\"reference\":14010059,\"description\":\"LAMINA CR 16 NIBLADOS  25cm x 25 cm\",\"semiFinished\":{\"id\":1,\"name\":\"Bobina\",\"code\":\"BOBINA\"}}]"
+      }
+    ]
+  },
+  {
+    "id": 3048,
+    "sapReference": "1-1000-1000-1000-PM-CV-NATURGY-CO-ST",
+    "subTypeCode": "PM",
+    "typeCode": "TRAFO",
+    "normName": "NATURGY",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "1000"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "connection",
+        "value": "CV"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      },
+      {
+        "key": "accesories",
+        "value": "[{\"id\":2,\"reference\":\"MPIN-5-01-1-001\",\"description\":\"ACEITE DIELECTRICO INHIBIDOR TIPO 2 / 1\",\"semiFinished\":{\"id\":5,\"name\":\"EnsambleFinal\",\"code\":\"ENSAMBLEFINAL\"}},{\"id\":3,\"reference\":\"06010220\",\"description\":\"CODO ESPECIAL SUMERGIBLE 200 AMP\",\"semiFinished\":{\"id\":4,\"name\":\"TanquePintado\",\"code\":\"TANQUEPINTADO\"}},{\"id\":41,\"reference\":\"MPIN-4-03-5-003\",\"description\":\"SECCIONADOR 1F 300A 38KV 2P\",\"semiFinished\":{\"id\":5,\"name\":\"EnsambleFinal\",\"code\":\"ENSAMBLEFINAL\"}},{\"id\":46,\"reference\":\"MPIN-2-02-2-019\",\"description\":\"ALAMBRE ESMALTADO AWG HD 22\",\"semiFinished\":{\"id\":1,\"name\":\"Bobina\",\"code\":\"BOBINA\"}}]"
+      }
+    ]
+  },
+  {
+    "id": 3049,
+    "sapReference": "1-1000-1000-1000-CV-CV-NTCA-CO-ST",
+    "subTypeCode": "CV",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "1000"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "1000"
+      },
+      {
+        "key": "connection",
+        "value": "CV"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      },
+      {
+        "key": "accesories",
+        "value": "[{\"id\":2,\"reference\":\"MPIN-5-01-1-001\",\"description\":\"ACEITE DIELECTRICO INHIBIDOR TIPO 2 / 1\",\"unitOfMeasurement\":\"LTS\",\"averageCost\":4074.42,\"lastCost\":4969.4,\"value\":5,\"semiFinished\":{\"id\":4,\"name\":\"TanquePintado\",\"code\":\"TANQUEPINTADO\"}},{\"id\":2211,\"reference\":\"MPIN-6-03-6-003\",\"description\":\"TAPON MACHO 1 1/2\\\" INOX.\",\"unitOfMeasurement\":\"UND\",\"averageCost\":12188,\"lastCost\":12188,\"value\":1,\"semiFinished\":{\"id\":1,\"name\":\"Bobina\",\"code\":\"BOBINA\"}},{\"id\":2208,\"reference\":\"MPIN-6-03-4-011\",\"description\":\"NIPLE 3/8\\\" x 10 CMS GALV.\",\"unitOfMeasurement\":\"UND\",\"averageCost\":1627.27,\"lastCost\":1600,\"value\":1,\"semiFinished\":{\"id\":4,\"name\":\"TanquePintado\",\"code\":\"TANQUEPINTADO\"}},{\"id\":40,\"reference\":\"MPIN-4-02-2-017\",\"description\":\"FUSIBLE BAY-O-NET 40A CURRENT 53C12\",\"unitOfMeasurement\":\"UND\",\"averageCost\":39003.55,\"lastCost\":15650,\"value\":1,\"semiFinished\":{\"id\":5,\"name\":\"EnsambleFinal\",\"code\":\"ENSAMBLEFINAL\"}}]"
+      }
+    ]
+  },
+  {
+    "id": 3050,
+    "sapReference": "1-25-220-120-CVFM-CG-NTCA-CO-ST",
+    "subTypeCode": "CVFM",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "25"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "220"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "120"
+      },
+      {
+        "key": "connection",
+        "value": "CG"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      }
+    ]
+  },
+  {
+    "id": 3051,
+    "sapReference": "1-25-220-120-CV-CT-NTCA-CO-ST",
+    "subTypeCode": "CV",
+    "typeCode": "TRAFO",
+    "normName": "NTCA",
+    "countryIso": "CO",
+    "values": [
+      {
+        "key": "phases",
+        "value": "1"
+      },
+      {
+        "key": "power",
+        "value": "25"
+      },
+      {
+        "key": "primaryVoltage",
+        "value": "220"
+      },
+      {
+        "key": "secondaryVoltage",
+        "value": "120"
+      },
+      {
+        "key": "connection",
+        "value": "CT"
+      },
+      {
+        "key": "specification",
+        "value": "ST"
+      },
+      {
+        "key": "accesories",
+        "value": "[{\"id\":2194,\"reference\":\"MPIN-4-09-1-002\",\"description\":\"TUERCA POLIMERICA BT\",\"unitOfMeasurement\":\"UND\",\"averageCost\":361.71,\"lastCost\":2300,\"value\":2,\"semiFinished\":{\"id\":4,\"name\":\"TanquePintado\",\"code\":\"TANQUEPINTADO\"}}]"
+      }
+    ]
+  }
+]

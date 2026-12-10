@@ -23,6 +23,8 @@ import { FieldController } from '../field/field.controller';
 import { DesignSubType } from '../design/entities/design-subtype.entity';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Role } from '../auth/enums/role.enum';
+import { ElementFormatService } from '../element-format/services/element-format.service';
+import { ElementFormatSource } from '../element-format/enums/element-format-source.enum';
 
 /**
  * Contrato de `type-subtype-catalog` sobre repositorios en memoria. Los datos
@@ -95,7 +97,46 @@ const setup = () => {
       deletedAt: null,
     },
   ]);
-  const fields = fakeRepository<Row>([{ id: 2 }, { id: 3 }]);
+  const base = (keys: string[]) =>
+    JSON.stringify(
+      Object.fromEntries(keys.map((key) => [key, { label: key }])),
+    );
+  const fields = fakeRepository<Row>([
+    {
+      id: 2,
+      base: base([
+        'phases',
+        'power',
+        'primaryVoltage',
+        'secondaryVoltage',
+        'connection',
+      ]),
+    },
+    {
+      id: 3,
+      base: base(['phases', 'power', 'primaryVoltage', 'secondaryVoltage']),
+    },
+  ]);
+  // Servicio real con el formato activo fijo: la v1 de TRAFO usa `connection`.
+  const sapReferenceFormats = Object.assign(
+    Object.create(ElementFormatService.prototype),
+    {
+      typeRepository: types,
+      active: jest.fn(async () => ({
+        segments: [
+          'phases',
+          'power',
+          'primaryVoltage',
+          'secondaryVoltage',
+          'connection',
+          'specification',
+        ].map((fieldKey) => ({
+          source: ElementFormatSource.ELEMENT_FIELD,
+          fieldKey,
+        })),
+      })),
+    },
+  ) as ElementFormatService;
   const designTypes = fakeRepository<Row>([
     { id: 1, name: 'Convencionales', deletedAt: null },
     { id: 2, name: 'Pedestales', deletedAt: null },
@@ -126,6 +167,7 @@ const setup = () => {
     fields as unknown as Repository<Field>,
     designTypes as unknown as Repository<DesignType>,
     elements as unknown as Repository<Element>,
+    sapReferenceFormats,
   );
   return { typeService, subTypeService, types, subTypes, elementSubTypeIds };
 };
@@ -421,6 +463,26 @@ describe('SubTypeService', () => {
       const { subTypeService, subTypes } = setup();
       await subTypeService.update(1022, { code: 'PRFM' });
       expect(subTypes.rows[1].code).toBe('PRFM');
+    });
+  });
+
+  describe('coherencia con la referencia SAP activa', () => {
+    it('409 al crear con un campo al que le falta una clave del formato', async () => {
+      const { subTypeService } = setup();
+      const error = await subTypeService
+        .create(newSubType({ fieldId: 3 }))
+        .catch((e) => e);
+      expect(error).toBeInstanceOf(ConflictException);
+      expect(error.message).toBe(
+        'Al campo le falta «connection», que usa la referencia SAP de TRAFO',
+      );
+    });
+
+    it('409 al cambiar a un campo incompleto un subtipo sin elementos', async () => {
+      const { subTypeService } = setup();
+      await expect(subTypeService.update(1022, { fieldId: 3 })).rejects.toThrow(
+        /connection/,
+      );
     });
   });
 

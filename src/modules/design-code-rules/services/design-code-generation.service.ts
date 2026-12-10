@@ -10,7 +10,6 @@ import { Design } from '../../design/entities/design.entity';
 import { DesignCodePowerLetterService } from './design-code-power-letter.service';
 import { DesignCodePrimaryTensionLetterService } from './design-code-primary-tension-letter.service';
 import { DesignCodeSecondaryTensionLetterService } from './design-code-secondary-tension-letter.service';
-import { DesignCodeSapSegmentMappingService } from './design-code-sap-segment-mapping.service';
 import { DesignCodeSuffixFormatService } from './design-code-suffix-format.service';
 import { DesignCodeSapSegmentName } from '../enums/design-code-sap-segment-name.enum';
 import { DesignCodePhaseType } from '../enums/design-code-phase-type.enum';
@@ -19,7 +18,26 @@ import {
   DesignCodeSegmentKey,
   GenerateDesignCodeDto,
 } from '../dtos/generate-design-code.dto';
-import { assembleDesignCode, buildSuffixToken } from './design-code-generation.util';
+import {
+  assembleDesignCode,
+  buildSuffixToken,
+} from './design-code-generation.util';
+import {
+  ROLE_LABELS,
+  SnapshotSegment,
+} from '../../element-format/element-format.rules';
+
+const parseSnapshot = (
+  raw: string | null | undefined,
+): SnapshotSegment[] | null => {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+};
 
 const MAX_DISAMBIGUATION_ATTEMPTS = 500;
 
@@ -57,7 +75,6 @@ export class DesignCodeGenerationService {
     private readonly powerLetterService: DesignCodePowerLetterService,
     private readonly primaryTensionLetterService: DesignCodePrimaryTensionLetterService,
     private readonly secondaryTensionLetterService: DesignCodeSecondaryTensionLetterService,
-    private readonly sapSegmentMappingService: DesignCodeSapSegmentMappingService,
     private readonly suffixFormatService: DesignCodeSuffixFormatService,
   ) {}
 
@@ -72,28 +89,23 @@ export class DesignCodeGenerationService {
     if (!element) {
       throw new NotFoundException('Element not found');
     }
-    if (!element.sapReference?.trim()) {
+    // La referencia ya no se parte por posición: se lee la foto de segmentos
+    // que se guardó al calcularla, por rol (change sap-reference-format).
+    const segments = parseSnapshot(element.sapReferenceSegments);
+    if (!segments) {
       throw new BadRequestException(
-        'El elemento seleccionado no tiene una referencia SAP configurada',
+        'El elemento no tiene segmentos de referencia SAP; edítelo y vuelva a guardarlo',
       );
     }
 
-    const segments = element.sapReference.split('-');
-    const indexMap = await this.sapSegmentMappingService.getIndexMap();
-
     const getSegment = (name: DesignCodeSapSegmentName): string => {
-      const index = indexMap[name];
-      if (index === undefined) {
+      const value = segments.find((segment) => segment.role === name)?.value;
+      if (!value?.trim()) {
         throw new BadRequestException(
-          `Falta configurar la posición del segmento "${name}" en el mapeo de segmentos SAP`,
+          `La referencia SAP del elemento no tiene el dato «${ROLE_LABELS[name]}»`,
         );
       }
-      if (index >= segments.length) {
-        throw new BadRequestException(
-          'La referencia SAP del elemento no tiene el formato esperado',
-        );
-      }
-      return segments[index];
+      return value.trim();
     };
 
     const phase = getSegment(DesignCodeSapSegmentName.FASE);
@@ -108,15 +120,15 @@ export class DesignCodeGenerationService {
     const countryCode = getSegment(DesignCodeSapSegmentName.PAIS_CODE);
 
     const phaseType =
-      phase === '1' ? DesignCodePhaseType.MONOFASICA : DesignCodePhaseType.TRIFASICA;
+      phase === '1'
+        ? DesignCodePhaseType.MONOFASICA
+        : DesignCodePhaseType.TRIFASICA;
 
     const powerLetter = await this.findPowerLetter(phaseType, powerRaw);
-    const primaryTensionLetter = await this.findPrimaryTensionLetter(
-      primaryTensionRaw,
-    );
-    const secondaryTensionLetter = await this.findSecondaryTensionLetter(
-      secondaryTensionRaw,
-    );
+    const primaryTensionLetter =
+      await this.findPrimaryTensionLetter(primaryTensionRaw);
+    const secondaryTensionLetter =
+      await this.findSecondaryTensionLetter(secondaryTensionRaw);
 
     const year = String(new Date().getFullYear()).slice(-2);
     const moToken = moMissing
@@ -301,9 +313,7 @@ export class DesignCodeGenerationService {
     return match.letter;
   }
 
-  private async findPrimaryTensionLetter(
-    tensionRaw: string,
-  ): Promise<string> {
+  private async findPrimaryTensionLetter(tensionRaw: string): Promise<string> {
     const tensionValue = Number(tensionRaw);
     const rows = await this.primaryTensionLetterService.findAll();
     const match = rows.find(

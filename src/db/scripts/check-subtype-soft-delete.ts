@@ -21,6 +21,7 @@ import { Type } from '../../modules/type/entities/type.entity';
 import { Field } from '../../modules/field/entities/field.entity';
 import { DesignType } from '../../modules/design/entities/design-type.entity';
 import { Element } from '../../modules/element/entities/element.entity';
+import { ElementFormatService } from '../../modules/element-format/services/element-format.service';
 
 dotenvConfig({ path: '.env' });
 
@@ -56,6 +57,10 @@ async function main(): Promise<void> {
       manager.getRepository(Field),
       manager.getRepository(DesignType),
       manager.getRepository(Element),
+      // Este script no cambia campos: la regla de la referencia SAP no aplica.
+      {
+        assertFieldCompatible: async () => undefined,
+      } as unknown as ElementFormatService,
     );
 
     const target = await manager.getRepository(SubType).findOneOrFail({

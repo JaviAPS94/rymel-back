@@ -19,6 +19,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { CostModule } from './modules/costs/cost.module';
 import { BillOfMaterialsModule } from './modules/bill-of-materials/bill-of-materials.module';
 import { DesignCodeRulesModule } from './modules/design-code-rules/design-code-rules.module';
+import { ElementFormatModule } from './modules/element-format/element-format.module';
 import { PhantomItemModule } from './modules/phantom-item/phantom-item.module';
 
 @Module({
@@ -46,6 +47,7 @@ import { PhantomItemModule } from './modules/phantom-item/phantom-item.module';
     CostModule,
     BillOfMaterialsModule,
     DesignCodeRulesModule,
+    ElementFormatModule,
     PhantomItemModule,
   ],
   providers: [
