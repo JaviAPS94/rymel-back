@@ -10,6 +10,8 @@ export interface DescriptionInput {
   values: { key?: string; value?: unknown }[];
   /** Marca de especial, solo si el elemento no trae `specification`. */
   special?: boolean;
+  /** Letra del ítem especial, solo si el elemento no trae `specification`. */
+  specialLetter?: string;
   /** Nombra al elemento en los errores («Elemento 2»). */
   label: string;
 }

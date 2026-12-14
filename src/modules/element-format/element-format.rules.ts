@@ -73,7 +73,6 @@ export interface SegmentDefinition {
   suffix?: string | null;
   separatorBefore?: string | null;
   standardText?: string | null;
-  specialText?: string | null;
 }
 
 export interface BuildContext {
@@ -90,6 +89,11 @@ export interface BuildContext {
    * (cualquier valor distinto de `ST`).
    */
   special?: boolean;
+  /**
+   * Letra del ítem especial del elemento. Solo se usa si el elemento es
+   * especial y no trae `specification`.
+   */
+  specialLetter?: string;
 }
 
 export interface BuiltSegment {
@@ -165,6 +169,19 @@ export const isSpecial = (ctx: BuildContext): boolean => {
   return Boolean(ctx.special);
 };
 
+/**
+ * Texto de «Estándar / especial»: el texto de estándar del segmento, o la
+ * letra del ítem especial, que es la misma con la que termina la referencia
+ * SAP. La letra sale de `specification` y, si falta, del ítem especial.
+ */
+const specificationKindText = (
+  segment: SegmentDefinition,
+  ctx: BuildContext,
+): string => {
+  if (!isSpecial(ctx)) return text(segment.standardText);
+  return text(ctx.values[SPECIFICATION_KEY]) || text(ctx.specialLetter);
+};
+
 const valueOf = (segment: SegmentDefinition, ctx: BuildContext): string => {
   switch (segment.source) {
     case ElementFormatSource.ELEMENT_FIELD:
@@ -180,7 +197,7 @@ const valueOf = (segment: SegmentDefinition, ctx: BuildContext): string => {
     case ElementFormatSource.LITERAL:
       return text(segment.literal);
     case ElementFormatSource.SPECIFICATION_KIND:
-      return text(isSpecial(ctx) ? segment.specialText : segment.standardText);
+      return specificationKindText(segment, ctx);
   }
 };
 
@@ -292,10 +309,8 @@ export const kindViolations = (
     }
     if (definition.source === ElementFormatSource.SPECIFICATION_KIND) {
       kinds += 1;
-      if (!definition.standardText?.trim() || !definition.specialText?.trim()) {
-        problems.push(
-          `Segmento ${n}: escribe el texto de estándar y el de especial`,
-        );
+      if (!definition.standardText?.trim()) {
+        problems.push(`Segmento ${n}: escribe el texto de estándar`);
       }
     }
   });

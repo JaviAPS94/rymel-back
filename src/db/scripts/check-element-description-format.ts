@@ -67,7 +67,8 @@ async function main(): Promise<void> {
         `${element.id}: specification=${values.specification} y special_item_id=${element.special} no coinciden`,
       );
     }
-    const text = `${element.code} ${values.phases}F ${values.power}KVA ${values.primaryVoltage}/${values.secondaryVoltage} ${values.connection} ${element.special ? 'SP' : 'ST'}`;
+    // El especial termina con su letra (`DescriptionSpecialLetter1789200000000`).
+    const text = `${element.code} ${values.phases}F ${values.power}KVA ${values.primaryVoltage}/${values.secondaryVoltage} ${values.connection} ${values.specification}`;
     if (text.length > longest.length)
       longest = { id: element.id, length: text.length, text };
     if (text.length > MAX_LENGTH)

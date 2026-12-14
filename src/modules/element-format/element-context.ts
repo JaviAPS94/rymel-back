@@ -33,4 +33,5 @@ export const contextFromElement = (element: Element): BuildContext => ({
   countryIso: element.norm?.country?.isoCode ?? '',
   fieldLabels: fieldBaseLabels(element.subType?.field?.base),
   special: Boolean(element.specialItem),
+  specialLetter: element.specialItem?.letter ?? '',
 });

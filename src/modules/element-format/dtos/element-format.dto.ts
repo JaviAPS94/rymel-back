@@ -72,12 +72,6 @@ export class ElementFormatSegmentDto {
   @MaxLength(10)
   standardText?: string | null;
 
-  @ApiPropertyOptional({ example: 'SP', nullable: true })
-  @IsOptional()
-  @IsString()
-  @MaxLength(10)
-  specialText?: string | null;
-
   @ApiPropertyOptional({
     description: 'Se ignora: el orden lo da la posición en el arreglo',
   })
