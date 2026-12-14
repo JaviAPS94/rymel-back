@@ -21,10 +21,14 @@ const V1: SegmentDefinition[] = [
   { source: ELEMENT_FIELD, fieldKey: 'primaryVoltage' },
   { source: ELEMENT_FIELD, fieldKey: 'secondaryVoltage', separatorBefore: '/' },
   { source: ELEMENT_FIELD, fieldKey: 'connection' },
-  { source: SPECIFICATION_KIND, standardText: 'ST', specialText: 'SP' },
+  { source: SPECIFICATION_KIND, standardText: 'ST' },
 ];
 
-const ctx = (values: Record<string, string>, special?: boolean) => ({
+const ctx = (
+  values: Record<string, string>,
+  special?: boolean,
+  specialLetter?: string,
+) => ({
   values,
   subTypeCode: 'AU',
   typeCode: 'TRAFO',
@@ -32,6 +36,7 @@ const ctx = (values: Record<string, string>, special?: boolean) => ({
   countryIso: 'CO',
   fieldLabels: { connection: 'Conexión', power: 'Potencia [kVA]' },
   special,
+  specialLetter,
 });
 
 const ERP = {
@@ -69,14 +74,71 @@ describe('descripción: armado', () => {
     expect(result.segments[4]).toMatchObject({ value: '240', joiner: '/' });
   });
 
-  it('un elemento especial usa el texto de especial', () => {
+  it('un elemento especial termina con la letra de su ítem especial', () => {
     const result = buildText(
       DESCRIPTION,
       ' ',
       V1,
       ctx({ ...ERP, specification: 'B' }),
     );
-    expect(result.reference).toBe('TRAFO 1F 10KVA 13200/240 B SP');
+    expect(result.reference).toBe('TRAFO 1F 10KVA 13200/240 B B');
+    expect(result.errors).toEqual([]);
+  });
+
+  it('la letra es la misma con la que termina la referencia SAP', () => {
+    const values = { ...ERP, specification: 'N' };
+    const sap = buildText(
+      SAP_REFERENCE,
+      '-',
+      [
+        { source: ELEMENT_FIELD, fieldKey: 'phases' },
+        { source: ELEMENT_FIELD, fieldKey: 'specification' },
+      ],
+      ctx(values),
+    );
+    const description = buildText(DESCRIPTION, ' ', V1, ctx(values));
+    expect(sap.reference.split('-').pop()).toBe('N');
+    expect(description.reference.split(' ').pop()).toBe('N');
+  });
+
+  it('sin especificación, un especial toma la letra del ítem especial', () => {
+    const { specification, ...sinEspecificacion } = ERP;
+    expect(specification).toBe('ST');
+    const result = buildText(
+      DESCRIPTION,
+      ' ',
+      V1,
+      ctx(sinEspecificacion, true, 'N'),
+    );
+    expect(result.reference).toBe('TRAFO 1F 10KVA 13200/240 B N');
+  });
+
+  it('la especificación manda sobre la letra del ítem especial', () => {
+    const result = buildText(
+      DESCRIPTION,
+      ' ',
+      V1,
+      ctx({ ...ERP, specification: 'B' }, true, 'N'),
+    );
+    expect(result.reference).toBe('TRAFO 1F 10KVA 13200/240 B B');
+  });
+
+  it('un estándar con ítem especial sigue siendo estándar', () => {
+    const result = buildText(DESCRIPTION, ' ', V1, ctx(ERP, true, 'B'));
+    expect(result.reference).toBe('TRAFO 1F 10KVA 13200/240 B ST');
+  });
+
+  it('un especial sin letra informa que falta el valor', () => {
+    const { specification, ...sinEspecificacion } = ERP;
+    expect(specification).toBe('ST');
+    const result = buildText(
+      DESCRIPTION,
+      ' ',
+      V1,
+      ctx(sinEspecificacion, true),
+    );
+    expect(result.reference).toBe('TRAFO 1F 10KVA 13200/240 B ');
+    expect(result.errors).toEqual(['Falta el valor de «Estándar / especial»']);
   });
 
   it('la especificación manda sobre la marca de ítem especial', () => {
@@ -128,7 +190,7 @@ describe('piezas por clase', () => {
         { source: ELEMENT_FIELD, fieldKey: 'phases' },
         { source: ELEMENT_FIELD, fieldKey: 'power', suffix: 'KVA' },
         { source: ELEMENT_FIELD, fieldKey: 'power', separatorBefore: '' },
-        { source: SPECIFICATION_KIND, standardText: 'ST', specialText: 'SP' },
+        { source: SPECIFICATION_KIND, standardText: 'ST' },
       ]),
     ).toEqual([
       'Segmento 2: la referencia SAP no admite prefijo, sufijo ni unión propia',
@@ -137,18 +199,18 @@ describe('piezas por clase', () => {
     ]);
   });
 
-  it('la descripción no lleva roles y estándar/especial va una vez con sus dos textos', () => {
+  it('la descripción no lleva roles y estándar/especial va una vez con su texto de estándar', () => {
     expect(
       kindViolations(DESCRIPTION, [
         { source: TYPE_CODE },
         { source: ELEMENT_FIELD, fieldKey: 'power', role: Role.POTENCIA },
-        { source: SPECIFICATION_KIND, standardText: 'ST', specialText: '' },
-        { source: SPECIFICATION_KIND, standardText: 'ST', specialText: 'SP' },
+        { source: SPECIFICATION_KIND, standardText: ' ' },
+        { source: SPECIFICATION_KIND, standardText: 'ST' },
         { source: LITERAL, literal: 'X', separatorBefore: '+' },
       ]),
     ).toEqual([
       'Segmento 2: la descripción no lleva roles',
-      'Segmento 3: escribe el texto de estándar y el de especial',
+      'Segmento 3: escribe el texto de estándar',
       'Segmento 5: la unión debe ser el separador, nada o uno de espacio - _ . /',
       '«Estándar / especial» puede estar en un solo segmento',
     ]);

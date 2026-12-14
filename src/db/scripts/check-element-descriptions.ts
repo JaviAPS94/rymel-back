@@ -1,9 +1,12 @@
 /**
- * Verificación posterior a `ElementDescriptionFormat1789100000000`.
+ * Verificación posterior a `ElementDescriptionFormat1789100000000` y
+ * `DescriptionSpecialLetter1789200000000`.
  *
  * Solo lee. Comprueba que haya una descripción activa de TRAFO, que todos sus
  * elementos tengan descripción ≤ 40 con `description_format_id` en ella, que la
- * referencia SAP v1 siga activa y que ninguna referencia ni foto cambió.
+ * referencia SAP v1 siga activa, que ninguna referencia ni foto cambió, y que
+ * los especiales terminen con su letra (la misma que cierra su referencia SAP)
+ * y los estándar con `ST`.
  *
  *   npx ts-node -r tsconfig-paths/register src/db/scripts/check-element-descriptions.ts
  */
@@ -87,19 +90,47 @@ async function main(): Promise<void> {
       sample.description ?? '',
     );
   }
-  const special = await dataSource.query(
-    `SELECT e."id", e."description" FROM "element" e WHERE e."special_item_id" IS NOT NULL`,
+  const kinds: {
+    id: number;
+    description: string | null;
+    specification: string | null;
+    sap: string | null;
+  }[] = await dataSource.query(
+    `SELECT e."id", e."description", e."sap_refence" sap,
+            JSON_VALUE(v."value", '$.value') specification
+       FROM "element" e
+       JOIN "sub_type" s ON s."id" = e."subtype_id"
+       JOIN "type" t ON t."id" = s."type_id"
+      CROSS APPLY OPENJSON(e."values") v
+      WHERE t."code" = 'TRAFO'
+        AND JSON_VALUE(v."value", '$.key') = 'specification'`,
+  );
+  const special = kinds.filter((e) => e.specification !== 'ST');
+  const wrongSpecial = special.filter(
+    (e) =>
+      !e.description?.endsWith(` ${e.specification}`) ||
+      !e.sap?.endsWith(`-${e.specification}`),
   );
   check(
-    'los especiales terminan en SP',
-    special.every((e: { description: string }) =>
-      e.description?.endsWith(' SP'),
-    ),
-    special
-      .map(
-        (e: { id: number; description: string }) => `${e.id} ${e.description}`,
-      )
-      .join(' | '),
+    `los especiales (${special.length}) terminan con su letra, como su referencia SAP`,
+    wrongSpecial.length === 0,
+    wrongSpecial.map((e) => `${e.id} ${e.description} · ${e.sap}`).join(' | '),
+  );
+  const wrongStandard = kinds.filter(
+    (e) => e.specification === 'ST' && !e.description?.endsWith(' ST'),
+  );
+  check(
+    'los estándar terminan en ST',
+    wrongStandard.length === 0,
+    wrongStandard.map((e) => `${e.id} ${e.description}`).join(' | '),
+  );
+  const [{ n: specialTextColumns }] = await dataSource.query(
+    `SELECT COUNT(*) n FROM sys.columns
+      WHERE object_id = OBJECT_ID('element_format_segment') AND name = 'special_text'`,
+  );
+  check(
+    'element_format_segment ya no tiene special_text',
+    Number(specialTextColumns) === 0,
   );
 
   await dataSource.destroy();

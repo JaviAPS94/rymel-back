@@ -177,6 +177,9 @@ export class NormService {
               countryId: country.id,
               values: processedValues,
               special: Boolean(elementData.specialItem),
+              specialLetter: elementData.specialItem
+                ? element.specialItem?.letter
+                : undefined,
               label: `Elemento ${elementIndex + 1}`,
             }),
           );

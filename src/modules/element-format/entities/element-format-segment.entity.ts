@@ -67,13 +67,4 @@ export class ElementFormatSegment {
     nullable: true,
   })
   standardText: string | null;
-
-  /** `SPECIFICATION_KIND`: texto si el elemento es especial. */
-  @Column({
-    name: 'special_text',
-    type: 'nvarchar',
-    length: 10,
-    nullable: true,
-  })
-  specialText: string | null;
 }

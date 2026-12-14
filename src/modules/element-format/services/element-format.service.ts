@@ -129,6 +129,7 @@ export class ElementFormatService {
     countryId: number;
     values: { key?: string; value?: unknown }[];
     special?: boolean;
+    specialLetter?: string;
   }): Promise<{ subType: SubType; ctx: BuildContext }> {
     const subType = await this.subTypeRepository.findOne({
       where: { id: input.subTypeId },
@@ -153,6 +154,7 @@ export class ElementFormatService {
         countryIso: country.isoCode,
         fieldLabels: fieldBaseLabels(subType.field?.base),
         special: input.special,
+        specialLetter: input.specialLetter,
       },
     };
   }
@@ -432,7 +434,6 @@ export class ElementFormatService {
                 suffix: segment.suffix,
                 separatorBefore: segment.separatorBefore,
                 standardText: segment.standardText,
-                specialText: segment.specialText,
               }),
             ),
           );
@@ -665,7 +666,6 @@ export class ElementFormatService {
           ? null
           : segment.separatorBefore,
       standardText: kindText ? segment.standardText?.trim() || null : null,
-      specialText: kindText ? segment.specialText?.trim() || null : null,
     };
   }
 
@@ -783,7 +783,6 @@ export class ElementFormatService {
         suffix: segment.suffix,
         separatorBefore: segment.separatorBefore,
         standardText: segment.standardText,
-        specialText: segment.specialText,
       })),
     };
   }
