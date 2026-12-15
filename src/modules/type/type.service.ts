@@ -9,8 +9,27 @@ import { Type } from './entities/type.entity';
 import { SubType } from '../subtype/entities/subtype.entity';
 import { CreateTypeDto, UpdateTypeDto } from './dtos/type-admin.dto';
 import { comparableName, isUniqueViolation } from './catalog-code';
+import { SIESA_CODE_KEYS } from './siesa-codes';
 
 export type TypeWithUsage = Type & { subTypeCount: number };
+
+/**
+ * Códigos de Siesa que cambian. `undefined` = no se mandó (no se toca);
+ * `null` = se borró el código.
+ */
+const siesaCodeChanges = (
+  dto: CreateTypeDto | UpdateTypeDto,
+  current: Type | null,
+): Partial<Type> => {
+  const changes: Partial<Type> = {};
+  for (const key of SIESA_CODE_KEYS) {
+    const value = dto[key];
+    if (value !== undefined && value !== (current?.[key] ?? null)) {
+      changes[key] = value;
+    }
+  }
+  return changes;
+};
 
 @Injectable()
 export class TypeService {
@@ -51,7 +70,11 @@ export class TypeService {
     await this.assertCodeAvailable(dto.code);
     return this.saveGuarded(() =>
       this.typeRepository.save(
-        this.typeRepository.create({ name: dto.name, code: dto.code }),
+        this.typeRepository.create({
+          name: dto.name,
+          code: dto.code,
+          ...siesaCodeChanges(dto, null),
+        }),
       ),
     );
   }
@@ -67,6 +90,7 @@ export class TypeService {
       await this.assertCodeAvailable(dto.code, id);
       changes.code = dto.code;
     }
+    Object.assign(changes, siesaCodeChanges(dto, type));
     if (Object.keys(changes).length > 0) {
       await this.saveGuarded(() => this.typeRepository.update(id, changes));
     }

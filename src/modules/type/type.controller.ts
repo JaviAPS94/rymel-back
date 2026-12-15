@@ -30,6 +30,9 @@ const toAdminOutput = (
   id: type.id,
   name: type.name,
   code: type.code,
+  siesaInventoryType: type.siesaInventoryType ?? null,
+  siesaInventoryUnit: type.siesaInventoryUnit ?? null,
+  siesaSerialConfig: type.siesaSerialConfig ?? null,
   subTypeCount,
   deletedAt: type.deletedAt ?? null,
 });
