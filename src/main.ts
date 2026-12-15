@@ -53,6 +53,6 @@ async function bootstrap() {
     prefix: '/uploads', // Adds /uploads to URL path
   });
 
-  await app.listen(3000);
+  await app.listen(Number(process.env.PORT ?? 3000));
 }
 bootstrap();
