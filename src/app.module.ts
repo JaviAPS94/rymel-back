@@ -6,6 +6,7 @@ import { CountryModule } from './modules/country/country.module';
 import { NormModule } from './modules/norm/norm.module';
 import { ElementModule } from './modules/element/element.module';
 import { TypeModule } from './modules/type/type.module';
+import { SiesaModule } from './modules/siesa/siesa.module';
 import { FieldModule } from './modules/field/field.module';
 import { SubtypeModule } from './modules/subtype/subtype.module';
 import { AccesoryModule } from './modules/accesory/accesory.module';
@@ -37,6 +38,7 @@ import { PhantomItemModule } from './modules/phantom-item/phantom-item.module';
     NormModule,
     ElementModule,
     TypeModule,
+    SiesaModule,
     FieldModule,
     SubtypeModule,
     AccesoryModule,
