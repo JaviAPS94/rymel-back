@@ -9,18 +9,36 @@ import { SiesaController } from './siesa.controller';
 import { SiesaPlanService } from './siesa-plan.service';
 import { SIESA_PLAN_BUILDERS } from './siesa-plan.types';
 import { ParametersPlan } from './parameters.plan';
+import { Type } from '../type/entities/type.entity';
+import { SubType } from '../subtype/entities/subtype.entity';
+import { Element } from '../element/entities/element.entity';
+import {
+  SiesaCriterionEquivalence,
+  SiesaCriterionPlan,
+} from './criteria/siesa-criterion.entities';
+import { SiesaCriteriaService } from './criteria/siesa-criteria.service';
+import { SiesaCriteriaController } from './criteria/siesa-criteria.controller';
 
 /** Integración con la API de planos Siesa (change `siesa-item-registration`). */
 @Module({
   imports: [
     HttpModule,
-    TypeOrmModule.forFeature([SiesaItemRegistration, Design]),
+    TypeOrmModule.forFeature([
+      SiesaItemRegistration,
+      Design,
+      Type,
+      SubType,
+      Element,
+      SiesaCriterionPlan,
+      SiesaCriterionEquivalence,
+    ]),
   ],
-  controllers: [SiesaController],
+  controllers: [SiesaController, SiesaCriteriaController],
   providers: [
     SiesaPlansClient,
     SiesaGeneralService,
     SiesaPlanService,
+    SiesaCriteriaService,
     ParametersPlan,
     // Los planos se agregan aquí a medida que se implementan (grupos 4 y 5).
     {
