@@ -9,6 +9,7 @@ import { SiesaController } from './siesa.controller';
 import { SiesaPlanService } from './siesa-plan.service';
 import { SIESA_PLAN_BUILDERS } from './siesa-plan.types';
 import { ParametersPlan } from './parameters.plan';
+import { CriteriaPlan } from './criteria.plan';
 import { Type } from '../type/entities/type.entity';
 import { SubType } from '../subtype/entities/subtype.entity';
 import { Element } from '../element/entities/element.entity';
@@ -40,11 +41,15 @@ import { SiesaCriteriaController } from './criteria/siesa-criteria.controller';
     SiesaPlanService,
     SiesaCriteriaService,
     ParametersPlan,
-    // Los planos se agregan aquí a medida que se implementan (grupos 4 y 5).
+    CriteriaPlan,
+    // Descripciones técnicas se agrega en el grupo 5.
     {
       provide: SIESA_PLAN_BUILDERS,
-      useFactory: (parameters: ParametersPlan) => [parameters],
-      inject: [ParametersPlan],
+      useFactory: (parameters: ParametersPlan, criteria: CriteriaPlan) => [
+        parameters,
+        criteria,
+      ],
+      inject: [ParametersPlan, CriteriaPlan],
     },
   ],
   exports: [SiesaPlansClient, TypeOrmModule],
