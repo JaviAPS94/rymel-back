@@ -112,6 +112,47 @@ describe('Criterios de producto terminado', () => {
     ]);
   });
 
+  it('valor directo: envía el valor del elemento tal cual, sin equivalencias', async () => {
+    const direct = plan(
+      5,
+      '12',
+      'Voltajes secundarios del TD',
+      CriterionSource.ELEMENT_FIELD,
+      { fieldKey: 'primaryVoltage', directValue: true },
+    );
+    const built = await build([direct], element('120'));
+    expect(built.body).toEqual({
+      referencia: '1-25-13200-120-CV-CT-NTCA-CO-ST',
+      criterios: [{ plan: '12', mayor: '120' }],
+    });
+    expect(built.rows[1]).toMatchObject({
+      value: '120',
+      origin: 'Voltaje Primario [V]: 120 (valor directo)',
+      problem: null,
+    });
+  });
+
+  it('valor directo de más de 4 caracteres: marca el plan', async () => {
+    const direct = plan(5, '12', 'Voltajes', CriterionSource.ELEMENT_FIELD, {
+      fieldKey: 'primaryVoltage',
+      directValue: true,
+    });
+    const built = await build([direct], element('13200'));
+    expect(built.body).toBeNull();
+    expect(built.rows[1].problem).toBe(
+      'El valor 13200 no se puede enviar como mayor: tiene 5 caracteres y el mayor admite 4',
+    );
+  });
+
+  it('valor directo con el código del subtipo', async () => {
+    const direct = plan(6, '08', 'Tipo de TD', CriterionSource.SUBTYPE_CODE, {
+      directValue: true,
+    });
+    expect((await build([direct], element('13200'))).body).toMatchObject({
+      criterios: [{ plan: '08', mayor: 'CV' }],
+    });
+  });
+
   it('valor sin equivalencia: marca el plan y no arma el cuerpo', async () => {
     const built = await build(CATALOG, element('220'));
     expect(built.body).toBeNull();

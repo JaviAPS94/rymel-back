@@ -7,6 +7,7 @@ import { firstInvalidChar } from './general-finished-good';
 import {
   SiesaCriteriaService,
   criterionSourceValue,
+  majorProblem,
 } from './criteria/siesa-criteria.service';
 import { CriterionSource } from './criteria/siesa-criterion.entities';
 import { MAJOR_PATTERN, PLAN_PATTERN } from './criteria/siesa-criteria.dto';
@@ -88,6 +89,13 @@ export class CriteriaPlan implements PlanBuilder {
         if (!value) {
           origin = sourceName;
           problem = `El elemento no tiene «${sourceName}»`;
+        } else if (plan.directValue) {
+          // Valor dinámico: se envía tal cual, sin equivalencias.
+          origin = `${sourceName}: ${value} (valor directo)`;
+          const invalid = majorProblem(value);
+          if (invalid)
+            problem = `El valor ${value} no se puede enviar como mayor: ${invalid.toLowerCase()}`;
+          else major = value;
         } else {
           major =
             (plan.equivalences ?? []).find((eq) => eq.sourceValue === value)

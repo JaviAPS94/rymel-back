@@ -343,6 +343,75 @@ describe('SiesaCriteriaService', () => {
   });
 });
 
+describe('Valor directo', () => {
+  it('un plan de campo puede ser de valor directo; un plan fijo no', async () => {
+    const { service } = setup();
+    const direct = await service.createPlan(1002, {
+      ...fieldPlan,
+      directValue: true,
+    });
+    expect(direct).toMatchObject({ directValue: true });
+    await expect(
+      service.createPlan(1002, {
+        plan: '01',
+        description: 'x',
+        source: CriterionSource.FIXED,
+        fixedMajor: 'PM',
+        directValue: true,
+      }),
+    ).rejects.toMatchObject({
+      response: {
+        errors: { directValue: ['Un plan fijo no usa valor directo'] },
+      },
+    });
+  });
+
+  it('pasar a valor directo borra las equivalencias, y luego no se pueden agregar', async () => {
+    const { service, equivalences } = setup();
+    const plan = await service.createPlan(1002, fieldPlan);
+    await service.createEquivalence(1002, plan.id, {
+      sourceValue: '13200',
+      major: '13.8',
+    });
+    await service.updatePlan(1002, plan.id, { directValue: true });
+    expect(equivalences.rows).toHaveLength(0);
+    await expect(
+      service.createEquivalence(1002, plan.id, {
+        sourceValue: '220',
+        major: '220',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('pasar a fijo quita el valor directo', async () => {
+    const { service, plans } = setup();
+    const plan = await service.createPlan(1002, {
+      ...fieldPlan,
+      directValue: true,
+    });
+    await service.updatePlan(1002, plan.id, {
+      source: CriterionSource.FIXED,
+      fixedMajor: 'TD',
+    });
+    expect(plans.rows[0]).toMatchObject({
+      source: 'FIXED',
+      directValue: false,
+    });
+  });
+
+  it('valores en uso de un plan directo: el mayor es el valor, o null si no cabe en 4', async () => {
+    const { service } = setup();
+    const plan = await service.createPlan(1002, {
+      ...fieldPlan,
+      directValue: true,
+    });
+    expect(await service.valuesInUse(1002, plan.id)).toEqual([
+      { value: '220', elementCount: 1, major: '220' },
+      { value: '13200', elementCount: 2, major: null },
+    ]);
+  });
+});
+
 describe('Valor del elemento para un plan', () => {
   it('campo, código del subtipo y vacío', () => {
     const element = { values: values('1', '13200'), subType: { code: 'CV' } };

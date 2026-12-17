@@ -50,6 +50,13 @@ export class SiesaCriterionPlan {
   @Column('nvarchar', { name: 'field_key', length: 50, nullable: true })
   fieldKey: string | null;
 
+  /**
+   * El valor del campo (o del código del subtipo) se envía tal cual como
+   * mayor, sin equivalencias: para valores dinámicos como el voltaje.
+   */
+  @Column({ name: 'direct_value', type: 'bit', default: false })
+  directValue: boolean;
+
   @OneToMany(
     () => SiesaCriterionEquivalence,
     (equivalence) => equivalence.criterionPlan,

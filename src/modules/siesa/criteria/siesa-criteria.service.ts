@@ -20,6 +20,7 @@ import {
   CreateEquivalenceDto,
   UpdateCriterionPlanDto,
   UpdateEquivalenceDto,
+  MAJOR_PATTERN,
 } from './siesa-criteria.dto';
 
 export interface TypeField {
@@ -96,6 +97,7 @@ export class SiesaCriteriaService {
   ): Promise<SiesaCriterionPlan> {
     await this.activeType(typeId);
     const shape = await this.checkShape(typeId, dto);
+    const directValue = resolveDirectValue(shape.source, dto.directValue);
     await this.assertPlanAvailable(typeId, dto.plan);
     const last = await this.plans.findOne({
       where: { typeId },
@@ -108,13 +110,14 @@ export class SiesaCriteriaService {
         description: dto.description,
         position: (last?.position ?? 0) + 1,
         ...shape,
+        directValue,
       }),
     );
   }
 
   /**
-   * Edita un plan. Si cambia de dónde sale el mayor (origen o campo), sus
-   * equivalencias dejan de tener sentido y se borran.
+   * Edita un plan. Si cambia de dónde sale el mayor (origen o campo) o pasa
+   * a valor directo, sus equivalencias dejan de tener sentido y se borran.
    */
   async updatePlan(
     typeId: number,
@@ -139,17 +142,26 @@ export class SiesaCriteriaService {
         merged.fieldKey = null;
     }
     const shape = await this.checkShape(typeId, merged);
+    // Un plan que pasa a fijo deja de ser de valor directo.
+    const directValue = resolveDirectValue(
+      shape.source,
+      dto.directValue ??
+        (shape.source === CriterionSource.FIXED ? false : current.directValue),
+    );
     if (dto.plan !== undefined && dto.plan !== current.plan) {
       await this.assertPlanAvailable(typeId, dto.plan, planId);
     }
     const sourceChanged =
-      shape.source !== current.source || shape.fieldKey !== current.fieldKey;
+      shape.source !== current.source ||
+      shape.fieldKey !== current.fieldKey ||
+      (directValue && !current.directValue);
     await this.plans.update(planId, {
       ...(dto.plan !== undefined ? { plan: dto.plan } : {}),
       ...(dto.description !== undefined
         ? { description: dto.description }
         : {}),
       ...shape,
+      directValue,
     });
     if (sourceChanged) await this.equivalences.delete({ planId });
     return this.planOf(typeId, planId);
@@ -245,10 +257,17 @@ export class SiesaCriteriaService {
 
   /**
    * Valores que tienen los elementos vigentes del tipo para el origen del
-   * plan, cuántos elementos los usan y su equivalencia (o `null` si falta).
+   * plan, cuántos elementos los usan y el mayor que se enviaría: su
+   * equivalencia, o el valor mismo si el plan es de valor directo (`null` si
+   * falta o no cumple las reglas del mayor).
    */
   async valuesInUse(typeId: number, planId: number): Promise<ValueInUse[]> {
-    const plan = await this.planWithEquivalences(typeId, planId);
+    const plan = await this.planOf(typeId, planId);
+    if (plan.source === CriterionSource.FIXED) {
+      throw new BadRequestException(
+        'Un plan con mayor fijo no toma valores de los elementos',
+      );
+    }
     const subTypes = await this.subTypes.find({ where: { typeId } });
     if (subTypes.length === 0) return [];
     const elements = await this.elements.find({
@@ -270,7 +289,11 @@ export class SiesaCriteriaService {
       .map(([value, elementCount]) => ({
         value,
         elementCount,
-        major: majorOf.get(value) ?? null,
+        major: plan.directValue
+          ? majorProblem(value)
+            ? null
+            : value
+          : (majorOf.get(value) ?? null),
       }))
       .sort((a, b) => a.value.localeCompare(b.value, 'es', { numeric: true }));
   }
@@ -310,6 +333,11 @@ export class SiesaCriteriaService {
     if (plan.source === CriterionSource.FIXED) {
       throw new BadRequestException(
         'Un plan con mayor fijo no tiene equivalencias',
+      );
+    }
+    if (plan.directValue) {
+      throw new BadRequestException(
+        'Un plan de valor directo envía el valor tal cual: no usa equivalencias',
       );
     }
     return plan;
@@ -415,6 +443,30 @@ export const criterionSourceValue = (
   const raw = values.find((entry) => entry?.key === plan.fieldKey)?.value;
   const text = raw === null || raw === undefined ? '' : String(raw).trim();
   return text === '' ? null : text;
+};
+
+/** Por qué un texto no sirve como mayor (1–4, sin espacios, Windows-1252), o `null`. */
+export const majorProblem = (major: string): string | null => {
+  if (!MAJOR_PATTERN.test(major)) {
+    return major.length > 4
+      ? `Tiene ${major.length} caracteres y el mayor admite 4`
+      : 'El mayor no puede llevar espacios';
+  }
+  const invalid = firstInvalidChar(major);
+  return invalid ? `El mayor no puede llevar «${invalid}»` : null;
+};
+
+const resolveDirectValue = (
+  source: CriterionSource,
+  directValue: boolean | undefined,
+): boolean => {
+  if (source === CriterionSource.FIXED) {
+    if (directValue) {
+      throw fieldError('directValue', 'Un plan fijo no usa valor directo');
+    }
+    return false;
+  }
+  return directValue === true;
 };
 
 const checkMajor = (major: string) => {

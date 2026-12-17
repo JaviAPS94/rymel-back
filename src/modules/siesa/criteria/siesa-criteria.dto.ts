@@ -3,6 +3,7 @@ import { Transform } from 'class-transformer';
 import {
   ArrayNotEmpty,
   IsArray,
+  IsBoolean,
   IsEnum,
   IsInt,
   IsNotEmpty,
@@ -61,6 +62,16 @@ export class CreateCriterionPlanDto {
   @IsString()
   @MaxLength(50)
   fieldKey?: string | null;
+
+  @ApiProperty({
+    example: false,
+    required: false,
+    description:
+      'Enviar el valor tal cual, sin equivalencias (no aplica a un plan fijo)',
+  })
+  @IsOptional()
+  @IsBoolean({ message: 'Valor directo debe ser verdadero o falso' })
+  directValue?: boolean;
 }
 
 export class UpdateCriterionPlanDto extends PartialType(
