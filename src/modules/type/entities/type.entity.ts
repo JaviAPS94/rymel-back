@@ -20,6 +20,28 @@ export class Type {
   @Column({ length: 20 })
   code: string;
 
+  /** Códigos de Siesa para matricular productos del tipo (`siesa-codes.ts`). */
+  @Column('nvarchar', {
+    name: 'siesa_inventory_type',
+    length: 14,
+    nullable: true,
+  })
+  siesaInventoryType: string | null;
+
+  @Column('nvarchar', {
+    name: 'siesa_inventory_unit',
+    length: 4,
+    nullable: true,
+  })
+  siesaInventoryUnit: string | null;
+
+  @Column('nvarchar', {
+    name: 'siesa_serial_config',
+    length: 10,
+    nullable: true,
+  })
+  siesaSerialConfig: string | null;
+
   @OneToMany(() => SubType, (subType) => subType.type)
   subTypes: SubType[];
 
