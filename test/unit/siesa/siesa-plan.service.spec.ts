@@ -8,6 +8,7 @@ import {
 } from '../../../src/modules/siesa/entities/siesa-item-registration.entity';
 import { Design } from '../../../src/modules/design/entities/design.entity';
 import { PlanBuilder } from '../../../src/modules/siesa/siesa-plan.types';
+import { ParametersPlan } from '../../../src/modules/siesa/parameters.plan';
 import {
   RegisterOutcome,
   SiesaItemState,
@@ -339,6 +340,70 @@ describe('SiesaPlanService: matricular y estado', () => {
       state: 'GENERATED',
       apiRecordId: 21,
       flatFile: '02_Parametros_20261216_101600.txt',
+    });
+  });
+});
+
+describe('SiesaPlanService con Parámetros', () => {
+  it('matricula Parámetros del 3051 con el cuerpo de la guía 10.4', async () => {
+    const rows: SiesaItemRegistration[] = [
+      {
+        id: 1,
+        elementId: 3051,
+        plan: 'GENERAL',
+        outcome: SiesaRegistrationOutcome.REGISTERED,
+        createdAt: new Date(),
+      } as SiesaItemRegistration,
+    ];
+    const client = {
+      consecutive: jest.fn(),
+      registerPlan: jest.fn(async () => ({
+        outcome: registered(21),
+        raw: { kind: 'response', status: 201, body: {} },
+      })),
+      planRecord: jest.fn(),
+    };
+    const service = new SiesaPlanService(
+      {
+        findOne: jest.fn(async () =>
+          design(29, [element(3051, '1-25-220-120-CV-CT-NTCA-CO-ST')]),
+        ),
+      } as unknown as Repository<Design>,
+      {
+        create: (e: object) => e,
+        save: jest.fn(async (e: SiesaItemRegistration) => {
+          rows.push({
+            ...e,
+            id: rows.length + 1,
+            createdAt: new Date(Date.now() + 10),
+          });
+          return e;
+        }),
+        findOne: jest.fn(
+          async ({ where }: { where: { plan: string } }) =>
+            [...rows].reverse().find((r) => r.plan === where.plan) ?? null,
+        ),
+        update: jest.fn(),
+      } as unknown as Repository<SiesaItemRegistration>,
+      client as unknown as SiesaPlansClient,
+      [new ParametersPlan()],
+    );
+
+    const result = await service.register(29, 3051, 'parametros', 'ana');
+
+    expect(client.registerPlan).toHaveBeenCalledWith(
+      '/api/producto-terminado/parametros',
+      {
+        referencia: '1-25-220-120-CV-CT-NTCA-CO-ST',
+        unidadVenta: 'UND',
+        bodegaAsignacion: 'RCAL',
+      },
+      expect.objectContaining({ bodegaAsignacion: 'Bodega de asignación' }),
+    );
+    expect(result.item.state).toEqual({ state: 'PENDING', apiRecordId: 21 });
+    expect(rows.at(-1)).toMatchObject({
+      plan: 'PARAMETROS',
+      reference: '1-25-220-120-CV-CT-NTCA-CO-ST',
     });
   });
 });

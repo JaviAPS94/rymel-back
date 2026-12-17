@@ -8,6 +8,7 @@ import { SiesaGeneralService } from './siesa-general.service';
 import { SiesaController } from './siesa.controller';
 import { SiesaPlanService } from './siesa-plan.service';
 import { SIESA_PLAN_BUILDERS } from './siesa-plan.types';
+import { ParametersPlan } from './parameters.plan';
 
 /** Integración con la API de planos Siesa (change `siesa-item-registration`). */
 @Module({
@@ -20,8 +21,13 @@ import { SIESA_PLAN_BUILDERS } from './siesa-plan.types';
     SiesaPlansClient,
     SiesaGeneralService,
     SiesaPlanService,
-    // Los planos se agregan aquí a medida que se implementan (grupos 2, 4 y 5).
-    { provide: SIESA_PLAN_BUILDERS, useValue: [] },
+    ParametersPlan,
+    // Los planos se agregan aquí a medida que se implementan (grupos 4 y 5).
+    {
+      provide: SIESA_PLAN_BUILDERS,
+      useFactory: (parameters: ParametersPlan) => [parameters],
+      inject: [ParametersPlan],
+    },
   ],
   exports: [SiesaPlansClient, TypeOrmModule],
 })
