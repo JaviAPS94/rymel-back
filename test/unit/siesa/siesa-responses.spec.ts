@@ -371,6 +371,19 @@ describe('Registro de otros planos (change siesa-item-plans)', () => {
     ).toEqual({ outcome: 'LINKED', apiRecordId: 21 });
   });
 
+  it('409 real de Parámetros pendiente (API, 2026-12-16): «plano de Parámetros»', () => {
+    expect(
+      interpretRegister(
+        problem(
+          409,
+          'Conflicto con un plano ya registrado',
+          "Ya existe un plano de Parámetros pendiente (id 8) para la referencia '1-25-220-120-CV-CT-NTCA-CO-ST'. Espere a que se genere el archivo antes de enviar otro para la misma referencia.",
+        ),
+        PARAMS,
+      ),
+    ).toEqual({ outcome: 'LINKED', apiRecordId: 8 });
+  });
+
   it('errores por campo con las etiquetas del plano, también los de una posición de la lista', () => {
     expect(
       interpretRegister(
