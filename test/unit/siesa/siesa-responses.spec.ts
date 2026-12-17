@@ -169,6 +169,7 @@ describe('Registro del General de producto terminado', () => {
       status: 'Pendiente',
       warnings: [],
       duplicateFileWarning: false,
+      noGeneralWarning: false,
       location:
         'https://rymelapisiesa.kompasslabs.com/api/producto-terminado/general/8',
     });
@@ -346,6 +347,64 @@ describe('Consulta de un registro', () => {
     ).toMatchObject({
       found: false,
       unreachable: true,
+    });
+  });
+});
+
+describe('Registro de otros planos (change siesa-item-plans)', () => {
+  const PARAMS = {
+    referencia: 'Referencia SAP',
+    unidadVenta: 'Unidad de venta',
+    criterios: 'Criterios',
+  };
+
+  it('409 de un plano pendiente que no es el General: se enlaza', () => {
+    expect(
+      interpretRegister(
+        problem(
+          409,
+          'Conflicto con un plano ya registrado',
+          "Ya existe un plano Parametros pendiente (id 21) para la referencia 'X'.",
+        ),
+        PARAMS,
+      ),
+    ).toEqual({ outcome: 'LINKED', apiRecordId: 21 });
+  });
+
+  it('errores por campo con las etiquetas del plano, también los de una posición de la lista', () => {
+    expect(
+      interpretRegister(
+        problem(400, 'Los datos enviados no son válidos.', null, {
+          unidadVenta: ['El campo UnidadVenta es obligatorio.'],
+          'criterios[1].mayor': ['El campo Mayor admite máximo 4 caracteres.'],
+        }),
+        PARAMS,
+      ),
+    ).toMatchObject({
+      fieldErrors: [
+        { field: 'unidadVenta', label: 'Unidad de venta' },
+        { field: 'criterios', label: 'Criterios' },
+      ],
+      internalErrors: [],
+    });
+  });
+
+  it('marca la advertencia de plano sin General (8.1)', () => {
+    expect(
+      interpretRegister(
+        response(201, {
+          id: 21,
+          estado: 'Pendiente',
+          advertencias: [
+            'El plano no es General y no hay un General registrado en la API para esa referencia: el ítem debe existir ya en Siesa.',
+          ],
+        }),
+        PARAMS,
+      ),
+    ).toMatchObject({
+      outcome: 'REGISTERED',
+      noGeneralWarning: true,
+      duplicateFileWarning: false,
     });
   });
 });

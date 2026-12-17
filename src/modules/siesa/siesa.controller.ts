@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
@@ -13,6 +14,7 @@ import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '../auth/enums/role.enum';
 import { SiesaGeneralService } from './siesa-general.service';
+import { SiesaPlanService } from './siesa-plan.service';
 
 /** Quién matricula, tal como lo deja la estrategia JWT en la petición. */
 const actor = (request: Request): string => {
@@ -29,7 +31,10 @@ const actor = (request: Request): string => {
 @Controller('design')
 @Roles(Role.ADMIN, Role.DESIGN)
 export class SiesaController {
-  constructor(private readonly general: SiesaGeneralService) {}
+  constructor(
+    private readonly general: SiesaGeneralService,
+    private readonly plans: SiesaPlanService,
+  ) {}
 
   @Get(':id/siesa/general')
   @ApiOperation({
@@ -76,5 +81,56 @@ export class SiesaController {
     @Param('elementId', ParseIntPipe) elementId: number,
   ) {
     return this.general.refresh(id, elementId);
+  }
+
+  // ------------------------------------------------ Parámetros, Criterios y
+  // Descripciones técnicas (change `siesa-item-plans`). Van después de las
+  // rutas del General para que `general` no caiga en `:plan`.
+
+  @Get(':id/siesa/:plan')
+  @ApiOperation({
+    summary:
+      'Vista previa de un plano (parametros, criterios, descripciones-tecnicas) por elemento',
+  })
+  @ApiResponse({ status: 400, description: 'Plano desconocido' })
+  planPreview(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('plan') plan: string,
+  ) {
+    return this.plans.preview(id, plan);
+  }
+
+  @Post(':id/elements/:elementId/siesa/:plan')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Matricula un plano del elemento; `resend: true` reenvía uno por verificar',
+  })
+  @ApiResponse({ status: 400, description: 'Faltan datos o plano desconocido' })
+  @ApiResponse({
+    status: 409,
+    description: 'Falta el General, el plano ya se envió o está por verificar',
+  })
+  registerPlan(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('elementId', ParseIntPipe) elementId: number,
+    @Param('plan') plan: string,
+    @Body() body: { resend?: unknown } | undefined,
+    @Req() request: Request,
+  ) {
+    return this.plans.register(id, elementId, plan, actor(request), {
+      resend: body?.resend === true,
+    });
+  }
+
+  @Post(':id/elements/:elementId/siesa/:plan/refresh')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Actualiza el estado del último envío del plano' })
+  refreshPlan(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('elementId', ParseIntPipe) elementId: number,
+    @Param('plan') plan: string,
+  ) {
+    return this.plans.refresh(id, elementId, plan);
   }
 }

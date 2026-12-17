@@ -6,6 +6,8 @@ import { SiesaItemRegistration } from './entities/siesa-item-registration.entity
 import { Design } from '../design/entities/design.entity';
 import { SiesaGeneralService } from './siesa-general.service';
 import { SiesaController } from './siesa.controller';
+import { SiesaPlanService } from './siesa-plan.service';
+import { SIESA_PLAN_BUILDERS } from './siesa-plan.types';
 
 /** Integración con la API de planos Siesa (change `siesa-item-registration`). */
 @Module({
@@ -14,7 +16,13 @@ import { SiesaController } from './siesa.controller';
     TypeOrmModule.forFeature([SiesaItemRegistration, Design]),
   ],
   controllers: [SiesaController],
-  providers: [SiesaPlansClient, SiesaGeneralService],
+  providers: [
+    SiesaPlansClient,
+    SiesaGeneralService,
+    SiesaPlanService,
+    // Los planos se agregan aquí a medida que se implementan (grupos 2, 4 y 5).
+    { provide: SIESA_PLAN_BUILDERS, useValue: [] },
+  ],
   exports: [SiesaPlansClient, TypeOrmModule],
 })
 export class SiesaModule {}

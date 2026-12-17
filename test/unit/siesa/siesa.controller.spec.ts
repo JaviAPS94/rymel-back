@@ -17,12 +17,16 @@ describe('SiesaController: roles', () => {
       switchToHttp: () => ({ getRequest: () => ({ user: { roles } }) }),
     }) as unknown as ExecutionContext;
 
-  it.each(['preview', 'register', 'refresh'])(
-    '%s: ADMIN y DESIGN sí, NORM no',
-    (handler) => {
-      expect(guard.canActivate(contextFor(handler, [Role.ADMIN]))).toBe(true);
-      expect(guard.canActivate(contextFor(handler, [Role.DESIGN]))).toBe(true);
-      expect(guard.canActivate(contextFor(handler, [Role.NORM]))).toBe(false);
-    },
-  );
+  it.each([
+    'preview',
+    'register',
+    'refresh',
+    'planPreview',
+    'registerPlan',
+    'refreshPlan',
+  ])('%s: ADMIN y DESIGN sí, NORM no', (handler) => {
+    expect(guard.canActivate(contextFor(handler, [Role.ADMIN]))).toBe(true);
+    expect(guard.canActivate(contextFor(handler, [Role.DESIGN]))).toBe(true);
+    expect(guard.canActivate(contextFor(handler, [Role.NORM]))).toBe(false);
+  });
 });
