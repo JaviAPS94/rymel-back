@@ -10,6 +10,7 @@ import { SiesaPlanService } from './siesa-plan.service';
 import { SIESA_PLAN_BUILDERS } from './siesa-plan.types';
 import { ParametersPlan } from './parameters.plan';
 import { CriteriaPlan } from './criteria.plan';
+import { TechnicalDescriptionsPlan } from './technical-descriptions.plan';
 import { Type } from '../type/entities/type.entity';
 import { SubType } from '../subtype/entities/subtype.entity';
 import { Element } from '../element/entities/element.entity';
@@ -42,14 +43,15 @@ import { SiesaCriteriaController } from './criteria/siesa-criteria.controller';
     SiesaCriteriaService,
     ParametersPlan,
     CriteriaPlan,
-    // Descripciones técnicas se agrega en el grupo 5.
+    TechnicalDescriptionsPlan,
     {
       provide: SIESA_PLAN_BUILDERS,
-      useFactory: (parameters: ParametersPlan, criteria: CriteriaPlan) => [
-        parameters,
-        criteria,
-      ],
-      inject: [ParametersPlan, CriteriaPlan],
+      useFactory: (
+        parameters: ParametersPlan,
+        criteria: CriteriaPlan,
+        technical: TechnicalDescriptionsPlan,
+      ) => [parameters, criteria, technical],
+      inject: [ParametersPlan, CriteriaPlan, TechnicalDescriptionsPlan],
     },
   ],
   exports: [SiesaPlansClient, TypeOrmModule],
