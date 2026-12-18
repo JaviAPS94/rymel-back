@@ -62,12 +62,23 @@ export class SiesaPlansClient {
 
   /** Estado de un registro del General en la API (guía 6.5). */
   async generalFinishedGood(id: number): Promise<ApiRecordState> {
+    return this.planRecord(GENERAL_FINISHED_GOOD, id);
+  }
+
+  /** Registra un plano cualquiera en su ruta (`/api/producto-terminado/parametros`, …). */
+  async registerPlan(
+    apiPath: string,
+    body: object,
+    fieldLabels: Record<string, string>,
+  ): Promise<{ outcome: RegisterOutcome; raw: SiesaRawResponse }> {
+    const raw = await this.request('POST', apiPath, REGISTER_TIMEOUT_MS, body);
+    return { outcome: interpretRegister(raw, fieldLabels), raw };
+  }
+
+  /** Estado de un registro de cualquier plano (`GET {ruta}/{id}`, guía 6.5). */
+  async planRecord(apiPath: string, id: number): Promise<ApiRecordState> {
     return interpretRecord(
-      await this.request(
-        'GET',
-        `${GENERAL_FINISHED_GOOD}/${id}`,
-        QUERY_TIMEOUT_MS,
-      ),
+      await this.request('GET', `${apiPath}/${id}`, QUERY_TIMEOUT_MS),
     );
   }
 

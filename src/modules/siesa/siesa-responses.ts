@@ -130,6 +130,8 @@ export type RegisterOutcome =
       warnings: string[];
       /** Alguna advertencia dice que ya se había generado un plano igual (8.1). */
       duplicateFileWarning: boolean;
+      /** Alguna advertencia dice que no hay un General registrado para la referencia (8.1). */
+      noGeneralWarning: boolean;
       location: string | null;
     }
   /** Ya había un General pendiente para la referencia: se enlaza a ese registro. */
@@ -161,8 +163,14 @@ export type RegisterOutcome =
       message: string;
     };
 
-/** Respuesta de `POST /api/producto-terminado/general`. */
-export const interpretRegister = (raw: SiesaRawResponse): RegisterOutcome => {
+/**
+ * Respuesta del `POST` de cualquier plano. `fieldLabels` traduce las claves de
+ * error de la API a los nombres de Rymel; por omisión, las del General.
+ */
+export const interpretRegister = (
+  raw: SiesaRawResponse,
+  fieldLabels: Record<string, string> = GENERAL_FIELD_LABELS,
+): RegisterOutcome => {
   if (raw.kind === 'network') {
     return { outcome: 'UNKNOWN', reason: raw.reason, message: raw.message };
   }
@@ -181,6 +189,9 @@ export const interpretRegister = (raw: SiesaRawResponse): RegisterOutcome => {
       duplicateFileWarning: warnings.some((warning) =>
         /ya se hab[ií]a generado|otro archivo|ambos archivos/i.test(warning),
       ),
+      noGeneralWarning: warnings.some((warning) =>
+        /no hay un General registrado/i.test(warning),
+      ),
       location: raw.location ?? null,
     };
   }
@@ -190,12 +201,10 @@ export const interpretRegister = (raw: SiesaRawResponse): RegisterOutcome => {
       [];
     const internalErrors: string[] = [];
     for (const [key, messages] of Object.entries(errors)) {
-      if (key in GENERAL_FIELD_LABELS) {
-        fieldErrors.push({
-          field: key,
-          label: GENERAL_FIELD_LABELS[key as keyof GeneralFinishedGoodPayload],
-          messages,
-        });
+      // `criterios[1].mayor` es un error del campo `criterios`.
+      const field = key.replace(/\[.*$|\..*$/, '');
+      if (field in fieldLabels) {
+        fieldErrors.push({ field, label: fieldLabels[field], messages });
       } else {
         internalErrors.push(`${key}: ${messages.join(' ')}`);
       }
@@ -220,7 +229,8 @@ export const interpretRegister = (raw: SiesaRawResponse): RegisterOutcome => {
       };
     }
     const pendingId = recordIdIn(detail);
-    if (/plano General pendiente/i.test(detail) && pendingId !== null) {
+    // «Ya existe un plano <General|Parámetros|…> pendiente (id N)» (D6).
+    if (/\bplano\b.*\bpendiente\b/i.test(detail) && pendingId !== null) {
       return { outcome: 'LINKED', apiRecordId: pendingId };
     }
     return {

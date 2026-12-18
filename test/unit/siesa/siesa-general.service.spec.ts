@@ -172,6 +172,7 @@ describe('SiesaGeneralService: matricular', () => {
       status: 'Pendiente',
       warnings: [],
       duplicateFileWarning: false,
+      noGeneralWarning: false,
       location: null,
     });
 
@@ -296,6 +297,7 @@ describe('SiesaGeneralService: matricular', () => {
       status: 'Pendiente',
       warnings: [],
       duplicateFileWarning: false,
+      noGeneralWarning: false,
       location: null,
     });
     await service.register(28, 3051, 'ana');
@@ -325,6 +327,7 @@ describe('SiesaGeneralService: actualizar estado', () => {
       status: 'Pendiente',
       warnings: [],
       duplicateFileWarning: false,
+      noGeneralWarning: false,
       location: null,
     });
     await service.register(29, 3051, 'ana');
