@@ -2,6 +2,8 @@ import { ExecutionContext, NotFoundException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { DataSource, FindOperator, Repository } from 'typeorm';
 import { validateSuggestedAccessories } from './subtype-accessory.rules';
+import { ValidationPipe } from '../../common/pipes/validation.pipe';
+import { ReplaceSubTypeAccessoriesDto } from './dtos/subtype-admin.dto';
 import { SubTypeAccessoryService } from './subtype-accessory.service';
 import { SubTypeController } from './subtype.controller';
 import { SubType } from './entities/subtype.entity';
@@ -265,5 +267,18 @@ describe('Roles de los accesorios sugeridos', () => {
     expect(
       guard.canActivate(contextFor('findAccessories', [Role.DESIGN])),
     ).toBe(true);
+  });
+});
+
+describe('PUT /sub-type/:id/accessories: cuerpo por el ValidationPipe propio', () => {
+  // La conversión implícita del pipe convertía cada fila en `[]` y el
+  // servicio respondía «Cada accesorio debe ser un objeto».
+  it('las filas llegan al servicio como objetos, sin cambios', async () => {
+    const body = await new ValidationPipe().transform(
+      { accessories: [ACEITE, AGUA] },
+      { type: 'body', metatype: ReplaceSubTypeAccessoriesDto },
+    );
+    expect(body.accessories).toEqual([ACEITE, AGUA]);
+    expect(validateSuggestedAccessories(body.accessories).problems).toEqual([]);
   });
 });

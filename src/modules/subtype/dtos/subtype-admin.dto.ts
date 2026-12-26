@@ -106,6 +106,9 @@ export class ReplaceSubTypeAccessoriesDto {
       },
     ],
   })
+  // Sin esto, la conversión implícita del ValidationPipe propio convierte
+  // cada fila en `[]` (el tipo reflejado es Array). Se deja la lista tal cual.
+  @Transform(({ obj }) => obj.accessories)
   @IsArray({ message: 'Los accesorios deben ser una lista' })
   accessories: unknown[];
 }
