@@ -53,6 +53,7 @@ export class TypesAndField1726447012144 implements Seeder {
     await subTypeRepository.delete({});
 
     const field1 = fieldRepository.create({
+      name: 'Transformador',
       base: JSON.stringify(fieldData),
       createdAt: new Date(),
       updatedAt: new Date(),

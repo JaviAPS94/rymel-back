@@ -1,4 +1,4 @@
-import { SubType } from '../..//subtype/entities/subtype.entity';
+import { SubType } from '../../subtype/entities/subtype.entity';
 import {
   Column,
   CreateDateColumn,
@@ -12,6 +12,10 @@ import {
 export class Field {
   @PrimaryGeneratedColumn()
   id: number;
+
+  /** Único entre los activos (`UQ_field_name_active`). */
+  @Column('nvarchar', { length: 100 })
+  name: string;
 
   @Column('nvarchar', { length: 'max' })
   base: string;
