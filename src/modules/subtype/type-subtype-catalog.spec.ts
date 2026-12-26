@@ -532,9 +532,14 @@ describe('SubTypeService', () => {
 describe('FieldService.findAdminList', () => {
   it('lista cada campo con sus claves y los subtipos activos que lo usan', async () => {
     const fields = fakeRepository<Row>([
-      { id: 2, base: '{"phases":{},"power":{}}', deletedAt: null },
-      { id: 3, base: 'no es JSON', deletedAt: null },
-      { id: 4, base: '{}', deletedAt: new Date() },
+      {
+        id: 2,
+        name: 'Transformador',
+        base: '{"phases":{},"power":{}}',
+        deletedAt: null,
+      },
+      { id: 3, name: 'Roto', base: 'no es JSON', deletedAt: null },
+      { id: 4, name: 'Borrado', base: '{}', deletedAt: new Date() },
     ]);
     const subTypes = fakeRepository<Row>([
       { id: 1, fieldId: 2, deletedAt: null },
@@ -545,11 +550,17 @@ describe('FieldService.findAdminList', () => {
       fields as unknown as Repository<Field>,
       subTypes as unknown as Repository<SubType>,
       {} as Repository<DesignSubType>,
+      {} as ElementFormatService,
     );
 
     expect(await service.findAdminList()).toEqual([
-      { id: 2, keys: ['phases', 'power'], subTypeCount: 2 },
-      { id: 3, keys: [], subTypeCount: 0 },
+      {
+        id: 2,
+        name: 'Transformador',
+        keys: ['phases', 'power'],
+        subTypeCount: 2,
+      },
+      { id: 3, name: 'Roto', keys: [], subTypeCount: 0 },
     ]);
   });
 });
