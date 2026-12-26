@@ -9,6 +9,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
@@ -16,16 +17,24 @@ import { SubTypeService, SubTypeWithUsage } from './subtype.service';
 import { ValidationPipe } from '../../common/pipes/validation.pipe';
 import {
   CreateSubTypeDto,
+  ReplaceSubTypeAccessoriesDto,
   SubTypeAdminOutputDto,
   UpdateSubTypeDto,
 } from './dtos/subtype-admin.dto';
+import {
+  SubTypeAccessoryService,
+  SuggestedAccessory,
+} from './subtype-accessory.service';
 import { FieldDto, SubTypeWithFieldsDto } from './dtos/subtype-with-fields.dto';
 import { SubType } from './entities/subtype.entity';
 import { NotFoundException } from 'src/common/exceptions/custom.exception';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '../auth/enums/role.enum';
 
-const toAdminOutput = (subType: SubTypeWithUsage): SubTypeAdminOutputDto => ({
+const toAdminOutput = (
+  subType: SubTypeWithUsage,
+  accessoryCount = 0,
+): SubTypeAdminOutputDto => ({
   id: subType.id,
   name: subType.name,
   code: subType.code,
@@ -34,13 +43,17 @@ const toAdminOutput = (subType: SubTypeWithUsage): SubTypeAdminOutputDto => ({
   designTypeId: subType.designTypeId,
   elementCount: subType.elementCount,
   codeLocked: subType.codeLocked,
+  accessoryCount,
   deletedAt: subType.deletedAt ?? null,
 });
 
 @ApiTags('SubType')
 @Controller('sub-type')
 export class SubTypeController {
-  constructor(private readonly subTypeService: SubTypeService) {}
+  constructor(
+    private readonly subTypeService: SubTypeService,
+    private readonly accessoryService: SubTypeAccessoryService,
+  ) {}
 
   @Get('/all')
   @Roles(Role.ADMIN, Role.DESIGN, Role.NORM)
@@ -76,10 +89,43 @@ export class SubTypeController {
   async findAdminList(
     @Query('includeDeleted') includeDeleted?: string,
   ): Promise<SubTypeAdminOutputDto[]> {
-    const subTypes = await this.subTypeService.findAdminList(
-      includeDeleted === 'true',
+    const [subTypes, accessories] = await Promise.all([
+      this.subTypeService.findAdminList(includeDeleted === 'true'),
+      this.accessoryService.countBySubType(),
+    ]);
+    return subTypes.map((subType) =>
+      toAdminOutput(subType, accessories.get(subType.id) ?? 0),
     );
-    return subTypes.map(toAdminOutput);
+  }
+
+  @Get(':id/accessories')
+  @Roles(Role.ADMIN, Role.DESIGN, Role.NORM)
+  @ApiOperation({
+    summary:
+      'Accesorios sugeridos del subtipo, con la forma que guarda la norma',
+  })
+  @ApiResponse({ status: 200 })
+  @ApiResponse({ status: 404, description: 'El subtipo no existe' })
+  findAccessories(
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<SuggestedAccessory[]> {
+    return this.accessoryService.findBySubType(id);
+  }
+
+  @Put(':id/accessories')
+  @Roles(Role.ADMIN)
+  @ApiOperation({ summary: 'Reemplaza los accesorios sugeridos del subtipo' })
+  @ApiResponse({ status: 200 })
+  @ApiResponse({ status: 400, description: 'Accesorios con problemas' })
+  @ApiResponse({
+    status: 404,
+    description: 'El subtipo no existe o está borrado',
+  })
+  replaceAccessories(
+    @Param('id', ParseIntPipe) id: number,
+    @Body(ValidationPipe) dto: ReplaceSubTypeAccessoriesDto,
+  ): Promise<SuggestedAccessory[]> {
+    return this.accessoryService.replace(id, dto.accessories);
   }
 
   @Post()
