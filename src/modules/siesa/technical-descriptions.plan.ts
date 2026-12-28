@@ -2,8 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { Design } from '../design/entities/design.entity';
 import { Element } from '../element/entities/element.entity';
 import { BuiltPlan, PlanBuilder, PlanRow } from './siesa-plan.types';
-import { referenceOf, textProblem } from './plan-rules';
-import { API_ORIGIN, API_TECHNICAL_DESCRIPTION_CODE } from './siesa-constants';
+import { codeProblem, referenceOf, textProblem } from './plan-rules';
+import {
+  API_ORIGIN,
+  API_TECHNICAL_DESCRIPTION_CODE,
+  TYPE_ORIGIN,
+} from './siesa-constants';
 import {
   SiesaTechnicalField,
   TechnicalFieldSource,
@@ -56,6 +60,9 @@ export class TechnicalDescriptionsPlan implements PlanBuilder {
 
   async build(_design: Design, element: Element): Promise<BuiltPlan> {
     const reference = referenceOf(element.sapReference);
+    const type = element.subType?.type;
+    // Vacío en el tipo: no se envía y la API pone CV (change `siesa-fixed-values`).
+    const descriptionCode = type?.siesaDescriptionCode?.trim() || null;
     const rows: PlanRow[] = [
       {
         key: 'referencia',
@@ -65,16 +72,24 @@ export class TechnicalDescriptionsPlan implements PlanBuilder {
         problem: reference.problem,
         provisional: false,
       },
-      {
-        key: 'codigoDescripcion',
-        label: this.fieldLabels.codigoDescripcion,
-        value: API_TECHNICAL_DESCRIPTION_CODE,
-        origin: API_ORIGIN,
-        problem: null,
-        provisional: false,
-      },
+      descriptionCode
+        ? {
+            key: 'codigoDescripcion',
+            label: this.fieldLabels.codigoDescripcion,
+            value: descriptionCode,
+            origin: TYPE_ORIGIN,
+            problem: codeProblem(descriptionCode, 10),
+            provisional: false,
+          }
+        : {
+            key: 'codigoDescripcion',
+            label: this.fieldLabels.codigoDescripcion,
+            value: API_TECHNICAL_DESCRIPTION_CODE,
+            origin: API_ORIGIN,
+            problem: null,
+            provisional: false,
+          },
     ];
-    const type = element.subType?.type;
     if (!type) {
       return {
         rows,
@@ -129,7 +144,13 @@ export class TechnicalDescriptionsPlan implements PlanBuilder {
     return {
       rows,
       problems: [],
-      body: ok ? { referencia: reference.value, campos } : null,
+      body: ok
+        ? {
+            referencia: reference.value,
+            ...(descriptionCode ? { codigoDescripcion: descriptionCode } : {}),
+            campos,
+          }
+        : null,
       reference: reference.value,
     };
   }

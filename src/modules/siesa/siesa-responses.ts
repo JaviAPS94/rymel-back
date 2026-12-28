@@ -45,7 +45,9 @@ export interface GeneralFinishedGoodPayload {
   descripcionCorta: string;
   tipoInventario: string;
   unidadInventario?: string;
+  unidadOrden?: string;
   configSerial: string;
+  grupoImpositivo?: string;
 }
 
 /** Cómo llama Rymel a cada campo del General, para mostrar los errores de la API. */
@@ -58,7 +60,9 @@ export const GENERAL_FIELD_LABELS: Record<
   descripcionCorta: 'Descripción corta (código de diseño)',
   tipoInventario: 'Tipo de inventario',
   unidadInventario: 'Unidad de inventario',
+  unidadOrden: 'Unidad de orden',
   configSerial: 'Configuración de serial',
+  grupoImpositivo: 'Grupo impositivo',
 };
 
 // ---------------------------------------------------------------- consecutivo

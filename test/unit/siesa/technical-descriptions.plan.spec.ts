@@ -154,6 +154,26 @@ describe('Descripciones técnicas de producto terminado', () => {
     });
   });
 
+  it('con código de descripción en el tipo, se envía con origen «Tipo»', async () => {
+    const el = element3051();
+    (el.subType as unknown as { type: object }).type = {
+      id: 1002,
+      name: 'Transformador',
+      siesaDescriptionCode: 'CV2',
+    };
+    const built = await build(el);
+    expect(built.body).toMatchObject({ codigoDescripcion: 'CV2' });
+    expect(Object.keys(built.body ?? {})).toEqual([
+      'referencia',
+      'codigoDescripcion',
+      'campos',
+    ]);
+    expect(dato(built, 'codigoDescripcion')).toMatchObject({
+      value: 'CV2',
+      origin: 'Tipo',
+    });
+  });
+
   it('la semilla trae los diez obligatorios de la descripción técnica CV (guía 9.5) con su ortografía de Siesa', () => {
     expect(
       TRANSFORMER_TECHNICAL_FIELDS.filter((field) => field.required)

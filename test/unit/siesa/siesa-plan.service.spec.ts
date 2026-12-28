@@ -366,7 +366,14 @@ describe('SiesaPlanService con Parámetros', () => {
     const service = new SiesaPlanService(
       {
         findOne: jest.fn(async () =>
-          design(29, [element(3051, '1-25-220-120-CV-CT-NTCA-CO-ST')]),
+          design(29, [
+            {
+              ...element(3051, '1-25-220-120-CV-CT-NTCA-CO-ST'),
+              subType: {
+                type: { name: 'Transformador', siesaWarehouse: 'RCAL' },
+              },
+            },
+          ]),
         ),
       } as unknown as Repository<Design>,
       {

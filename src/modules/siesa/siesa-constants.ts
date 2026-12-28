@@ -1,6 +1,6 @@
 /**
- * Valores fijos de los planos mientras no se configuran desde el admin
- * (change `siesa-item-plans`, D7). Están en un solo lugar a propósito.
+ * Valores que pone la API de planos cuando no se envían. Los que el tipo
+ * puede fijar se configuran en el admin (change `siesa-fixed-values`).
  */
 
 /**
@@ -9,7 +9,13 @@
  * de la descripción técnica. Se muestran en la vista previa como «Lo pone la API».
  */
 export const API_SALES_UNIT = 'UND';
+/** Grupo impositivo que pone la API en el General de producto terminado (guía 6.1). */
+export const API_TAX_GROUP = '0001';
 export const API_TECHNICAL_DESCRIPTION_CODE = 'CV';
 export const API_ORIGIN = 'Lo pone la API';
-/** Parámetros (guía 10.4, catálogo 9.3): bodega de asignación de planta distribución. */
-export const PARAMETERS_WAREHOUSE = 'RCAL';
+
+/**
+ * Un valor del tipo que se puede dejar vacío para que lo ponga la API (change
+ * `siesa-fixed-values`): con dato se envía y su origen es «Tipo».
+ */
+export const TYPE_ORIGIN = 'Tipo';
