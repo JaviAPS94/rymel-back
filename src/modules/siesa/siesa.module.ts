@@ -20,6 +20,9 @@ import {
 } from './criteria/siesa-criterion.entities';
 import { SiesaCriteriaService } from './criteria/siesa-criteria.service';
 import { SiesaCriteriaController } from './criteria/siesa-criteria.controller';
+import { SiesaTechnicalField } from './technical/siesa-technical-field.entity';
+import { SiesaTechnicalFieldsService } from './technical/siesa-technical-fields.service';
+import { SiesaTechnicalFieldsController } from './technical/siesa-technical-fields.controller';
 
 /** Integración con la API de planos Siesa (change `siesa-item-registration`). */
 @Module({
@@ -33,14 +36,20 @@ import { SiesaCriteriaController } from './criteria/siesa-criteria.controller';
       Element,
       SiesaCriterionPlan,
       SiesaCriterionEquivalence,
+      SiesaTechnicalField,
     ]),
   ],
-  controllers: [SiesaController, SiesaCriteriaController],
+  controllers: [
+    SiesaController,
+    SiesaCriteriaController,
+    SiesaTechnicalFieldsController,
+  ],
   providers: [
     SiesaPlansClient,
     SiesaGeneralService,
     SiesaPlanService,
     SiesaCriteriaService,
+    SiesaTechnicalFieldsService,
     ParametersPlan,
     CriteriaPlan,
     TechnicalDescriptionsPlan,

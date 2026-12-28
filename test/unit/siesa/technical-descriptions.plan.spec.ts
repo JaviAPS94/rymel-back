@@ -1,11 +1,18 @@
-import {
-  TECHNICAL_FIELDS,
-  TechnicalDescriptionsPlan,
-} from '../../../src/modules/siesa/technical-descriptions.plan';
+import { TechnicalDescriptionsPlan } from '../../../src/modules/siesa/technical-descriptions.plan';
+import { BuiltPlan } from '../../../src/modules/siesa/siesa-plan.types';
 import { Design } from '../../../src/modules/design/entities/design.entity';
 import { Element } from '../../../src/modules/element/entities/element.entity';
+import {
+  SiesaTechnicalField,
+  TechnicalFieldSource,
+} from '../../../src/modules/siesa/technical/siesa-technical-field.entity';
+import { SiesaTechnicalFieldsService } from '../../../src/modules/siesa/technical/siesa-technical-fields.service';
+import { TRANSFORMER_TECHNICAL_FIELDS } from '../../../src/db/migrations/1790000000000-siesa-technical-field';
 
-/** Spec `siesa-plan-data`: «Datos de Descripciones técnicas» y «Valores provisionales». */
+/**
+ * Spec `siesa-plan-data` («Datos de Descripciones técnicas») y change
+ * `siesa-technical-fields`: el plano lee los campos del tipo.
+ */
 const SEGMENTS_3051 = [
   {
     position: 0,
@@ -71,6 +78,22 @@ const SEGMENTS_3051 = [
     value: 'ST',
   },
 ];
+/** La configuración que siembra la migración para el Transformador. */
+const SEEDED = TRANSFORMER_TECHNICAL_FIELDS.map(
+  (field, position) =>
+    ({
+      id: position + 1,
+      typeId: 1002,
+      position,
+      fieldKey: null,
+      fixedValue: null,
+      ...field,
+    }) as unknown as SiesaTechnicalField,
+);
+let configured: SiesaTechnicalField[] = SEEDED;
+beforeEach(() => {
+  configured = SEEDED;
+});
 const element3051 = (
   segments: object[] = SEGMENTS_3051,
   values: object[] = [],
@@ -80,17 +103,19 @@ const element3051 = (
     sapReference: '1-25-220-120-CV-CT-NTCA-CO-ST',
     sapReferenceSegments: JSON.stringify(segments),
     values: JSON.stringify(values),
-    subType: { code: 'CV' },
+    subType: { code: 'CV', type: { id: 1002, name: 'Transformador' } },
     norm: { name: 'NTCA', country: { name: 'Colombia' } },
   }) as unknown as Element;
-const plan = new TechnicalDescriptionsPlan();
+const plan = new TechnicalDescriptionsPlan({
+  fieldsOf: jest.fn(async () => configured),
+} as unknown as SiesaTechnicalFieldsService);
 const build = (el: Element) => plan.build({} as Design, el);
-const dato = (built: ReturnType<typeof build>, campo: string) =>
+const dato = (built: BuiltPlan, campo: string) =>
   built.rows.find((row) => row.key === campo);
 
 describe('Descripciones técnicas de producto terminado', () => {
-  it('elemento 3051: datos de la referencia SAP y provisionales de la guía', () => {
-    const built = build(element3051());
+  it('elemento 3051 con la configuración sembrada: el mismo cuerpo que se enviaba antes', async () => {
+    const built = await build(element3051());
     expect(built.body).toEqual({
       referencia: '1-25-220-120-CV-CT-NTCA-CO-ST',
       campos: [
@@ -109,43 +134,30 @@ describe('Descripciones técnicas de producto terminado', () => {
         { campo: 'Derivaciones', dato: '0, ± 2,5%, ± 5%' },
       ],
     });
-    expect(
-      built.rows.filter((row) => row.provisional).map((row) => row.key),
-    ).toEqual([
-      'Liquido aislante',
-      'Familia',
-      'Descripción Familia',
-      'Unid/Equivalente',
-      'Derivaciones',
-    ]);
     expect(dato(built, 'Fases')?.origin).toBe('Referencia SAP');
     expect(dato(built, 'Pais')?.origin).toBe('País de la norma');
+    expect(dato(built, 'Liquido aislante')).toMatchObject({
+      label: 'Líquido aislante (Liquido aislante)',
+      origin: 'Valor fijo del tipo',
+      provisional: false,
+    });
+    expect(built.rows.some((row) => row.provisional)).toBe(false);
   });
 
-  it('guía v1.1: el código CV no se envía, se muestra como «Lo pone la API»', () => {
-    const built = build(element3051());
+  it('guía v1.1: el código CV no se envía, se muestra como «Lo pone la API»', async () => {
+    const built = await build(element3051());
     expect(built.body).not.toHaveProperty('codigoDescripcion');
     expect(dato(built, 'codigoDescripcion')).toMatchObject({
       value: 'CV',
       origin: 'Lo pone la API',
       problem: null,
-      provisional: false,
     });
   });
 
-  it('busca los segmentos por su campo, no por su posición', () => {
-    const shuffled = [...SEGMENTS_3051]
-      .reverse()
-      .map((segment, position) => ({ ...segment, position }));
-    expect(build(element3051(shuffled)).body).toEqual(
-      build(element3051()).body,
-    );
-  });
-
-  it('incluye los diez obligatorios de la descripción técnica CV (guía 9.5) con su ortografía de Siesa', () => {
+  it('la semilla trae los diez obligatorios de la descripción técnica CV (guía 9.5) con su ortografía de Siesa', () => {
     expect(
-      TECHNICAL_FIELDS.filter((field) => field.required)
-        .map((field) => field.campo)
+      TRANSFORMER_TECHNICAL_FIELDS.filter((field) => field.required)
+        .map((field) => field.siesaField)
         .sort(),
     ).toEqual(
       [
@@ -163,33 +175,90 @@ describe('Descripciones técnicas de producto terminado', () => {
     );
   });
 
-  it('sin el segmento de voltaje secundario usa el campo del elemento; sin ninguno, bloquea', () => {
+  it('respeta el alias, el orden y el origen configurados', async () => {
+    configured = [
+      {
+        id: 1,
+        typeId: 1002,
+        position: 0,
+        name: 'Líquido aislante',
+        siesaField: 'liquido_aislante',
+        required: true,
+        source: TechnicalFieldSource.FIXED,
+        fieldKey: null,
+        fixedValue: 'MINERAL',
+      },
+      {
+        id: 2,
+        typeId: 1002,
+        position: 1,
+        name: 'Fases',
+        siesaField: 'Fases',
+        required: true,
+        source: TechnicalFieldSource.ELEMENT_FIELD,
+        fieldKey: 'phases',
+        fixedValue: null,
+      },
+    ] as SiesaTechnicalField[];
+    const built = await build(
+      element3051(SEGMENTS_3051, [{ key: 'phases', name: 'Fases', value: 3 }]),
+    );
+    expect(built.body).toEqual({
+      referencia: '1-25-220-120-CV-CT-NTCA-CO-ST',
+      campos: [
+        { campo: 'liquido_aislante', dato: 'MINERAL' },
+        { campo: 'Fases', dato: '3' },
+      ],
+    });
+    expect(dato(built, 'Fases')?.origin).toBe('Campo Fases');
+  });
+
+  it('tipo sin campos configurados: dice dónde configurarlos y no arma el cuerpo', async () => {
+    configured = [];
+    const built = await build(element3051());
+    expect(built.body).toBeNull();
+    expect(built.problems).toEqual([
+      'Configura las descripciones técnicas de Siesa del tipo Transformador en el admin',
+    ]);
+  });
+
+  it('busca los segmentos por su campo, no por su posición', async () => {
+    const shuffled = [...SEGMENTS_3051]
+      .reverse()
+      .map((segment, position) => ({ ...segment, position }));
+    expect((await build(element3051(shuffled))).body).toEqual(
+      (await build(element3051())).body,
+    );
+  });
+
+  it('sin el segmento de voltaje secundario usa el campo del elemento; sin ninguno, bloquea', async () => {
     const withoutSecondary = SEGMENTS_3051.filter(
       (segment) => segment.fieldKey !== 'secondaryVoltage',
     );
-    const fromValues = build(
+    const fromValues = await build(
       element3051(withoutSecondary, [
-        { key: 'secondaryVoltage', value: '240' },
+        { key: 'secondaryVoltage', name: 'Voltaje secundario', value: '240' },
       ]),
     );
     expect(dato(fromValues, 'TensionSecundariaNominal')).toMatchObject({
       value: '240',
-      origin: 'Voltaje secundario',
+      origin: 'Campo Voltaje secundario',
       problem: null,
     });
 
-    const missing = build(element3051(withoutSecondary));
+    const missing = await build(element3051(withoutSecondary));
     expect(missing.body).toBeNull();
     expect(dato(missing, 'TensionSecundariaNominal')?.problem).toBe(
-      'Obligatorio sin dato: voltaje secundario no lo tiene',
+      'Obligatorio sin dato: campo tensión secundaria nominal no lo tiene',
     );
   });
 
-  it('un opcional vacío no se envía ni bloquea', () => {
-    const el = element3051(
-      SEGMENTS_3051.filter((segment) => segment.fieldKey !== 'connection'),
+  it('un opcional vacío no se envía ni bloquea', async () => {
+    const built = await build(
+      element3051(
+        SEGMENTS_3051.filter((segment) => segment.fieldKey !== 'connection'),
+      ),
     );
-    const built = build(el);
     expect(built.body).not.toBeNull();
     expect(
       (built.body as { campos: { campo: string }[] }).campos.map(
@@ -198,17 +267,15 @@ describe('Descripciones técnicas de producto terminado', () => {
     ).not.toContain('GrupoConexion');
   });
 
-  it('dato de más de 60 caracteres y carácter no permitido', () => {
-    const long = element3051();
-    (long as unknown as { norm: { name: string } }).norm.name = 'N'.repeat(61);
+  it('dato de más de 60 caracteres y carácter no permitido', async () => {
     const withoutNormSegment = element3051(
       SEGMENTS_3051.filter((segment) => segment.source !== 'NORM_NAME'),
     );
     (withoutNormSegment as unknown as { norm: { name: string } }).norm.name =
       'N'.repeat(61);
-    expect(dato(build(withoutNormSegment), 'NormaReferencia')?.problem).toBe(
-      'Tiene 61 caracteres y Siesa admite 60',
-    );
+    expect(
+      dato(await build(withoutNormSegment), 'NormaReferencia')?.problem,
+    ).toBe('Tiene 61 caracteres y Siesa admite 60');
 
     const emoji = element3051(
       SEGMENTS_3051.map((segment) =>
@@ -217,17 +284,17 @@ describe('Descripciones técnicas de producto terminado', () => {
           : segment,
       ),
     );
-    expect(dato(build(emoji), 'GrupoConexion')?.problem).toMatch(
+    expect(dato(await build(emoji), 'GrupoConexion')?.problem).toMatch(
       /carácter «🚀»/,
     );
   });
 
-  it('país con tilde en mayúsculas', () => {
+  it('país con tilde en mayúsculas', async () => {
     const el = element3051();
     (
       el as unknown as { norm: { country: { name: string } } }
     ).norm.country.name = 'Perú';
-    expect(dato(build(el), 'Pais')?.value).toBe('PERÚ');
+    expect(dato(await build(el), 'Pais')?.value).toBe('PERÚ');
   });
 
   it('ruta y clave del plano (≤ 20 para la bitácora)', () => {

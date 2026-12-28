@@ -13,16 +13,3 @@ export const API_TECHNICAL_DESCRIPTION_CODE = 'CV';
 export const API_ORIGIN = 'Lo pone la API';
 /** Parámetros (guía 10.4, catálogo 9.3): bodega de asignación de planta distribución. */
 export const PARAMETERS_WAREHOUSE = 'RCAL';
-
-/**
- * Descripciones técnicas (guía 10.6): obligatorios que Rymel todavía no tiene.
- * Van con los valores del ejemplo de la guía y se muestran como provisionales
- * hasta definir de dónde salen (change `siesa-item-plans`, D9).
- */
-export const TECHNICAL_PROVISIONAL_VALUES = {
-  'Liquido aislante': 'VEGETAL',
-  Familia: '9.24',
-  'Descripción Familia': '3-(150-400]-15-PS',
-  'Unid/Equivalente': '3',
-  Derivaciones: '0, ± 2,5%, ± 5%',
-} as const;
