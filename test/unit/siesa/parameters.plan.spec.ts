@@ -8,17 +8,16 @@ const build = (sapReference: string | null) =>
   plan.build({} as Design, { id: 3051, sapReference } as Element);
 
 describe('Parámetros de producto terminado', () => {
-  it('elemento 3051: referencia SAP, UND y RCAL, sin unidadInventario, item ni reemplaza', () => {
+  it('elemento 3051 (guía v1.1): referencia SAP y RCAL; la unidad de venta la pone la API y no se envía', () => {
     const built = build('1-25-220-120-CV-CT-NTCA-CO-ST');
     expect(built.body).toEqual({
       referencia: '1-25-220-120-CV-CT-NTCA-CO-ST',
-      unidadVenta: 'UND',
       bodegaAsignacion: 'RCAL',
     });
     expect(built.rows.map((row) => [row.label, row.value, row.origin])).toEqual(
       [
         ['Referencia SAP', '1-25-220-120-CV-CT-NTCA-CO-ST', 'Referencia SAP'],
-        ['Unidad de venta', 'UND', 'Fijo'],
+        ['Unidad de venta', 'UND', 'Lo pone la API'],
         ['Bodega de asignación', 'RCAL', 'Fijo'],
       ],
     );

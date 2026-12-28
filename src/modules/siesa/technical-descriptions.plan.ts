@@ -4,7 +4,8 @@ import { Element } from '../element/entities/element.entity';
 import { BuiltPlan, PlanBuilder, PlanRow } from './siesa-plan.types';
 import { referenceOf, textProblem } from './plan-rules';
 import {
-  TECHNICAL_DESCRIPTION_CODE,
+  API_ORIGIN,
+  API_TECHNICAL_DESCRIPTION_CODE,
   TECHNICAL_PROVISIONAL_VALUES,
 } from './siesa-constants';
 
@@ -97,8 +98,9 @@ const text = (value: unknown): string | null => {
 };
 
 /**
- * Descripciones técnicas de producto terminado (guía 6.4, 9.5 y 10.6; spec
- * «Datos de Descripciones técnicas» y «Valores provisionales»).
+ * Descripciones técnicas de producto terminado (guía v1.1, 6.4, 9.5 y 10.6;
+ * spec «Datos de Descripciones técnicas» y «Valores provisionales»). El código
+ * de descripción CV ya no se envía: lo pone la API.
  */
 @Injectable()
 export class TechnicalDescriptionsPlan implements PlanBuilder {
@@ -127,6 +129,14 @@ export class TechnicalDescriptionsPlan implements PlanBuilder {
         value: reference.value,
         origin: 'Referencia SAP',
         problem: reference.problem,
+        provisional: false,
+      },
+      {
+        key: 'codigoDescripcion',
+        label: this.fieldLabels.codigoDescripcion,
+        value: API_TECHNICAL_DESCRIPTION_CODE,
+        origin: API_ORIGIN,
+        problem: null,
         provisional: false,
       },
     ];
@@ -163,7 +173,6 @@ export class TechnicalDescriptionsPlan implements PlanBuilder {
       body: ok
         ? {
             referencia: reference.value,
-            codigoDescripcion: TECHNICAL_DESCRIPTION_CODE,
             campos,
           }
         : null,

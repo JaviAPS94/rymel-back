@@ -6,8 +6,9 @@ import {
 } from '../../../src/modules/siesa/siesa-responses';
 
 /**
- * Textos reales de la API de planos Siesa: los de la guía v1.0 y los de la
- * prueba del 2026-12-13 (`Rymel/pruebas-api-siesa/resultados-2026-12-13.json`).
+ * Textos reales de la API de planos Siesa: los de las guías v1.0 y v1.1 y los
+ * de las pruebas del 2026-12-13 y del 2026-12-28
+ * (`Rymel/pruebas-api-siesa/resultados-2026-12-13.json` y `traza-2026-12-28.jsonl`).
  * Si Harry cambia la redacción, estas pruebas deben fallar.
  */
 const response = (
@@ -419,5 +420,66 @@ describe('Registro de otros planos (change siesa-item-plans)', () => {
       noGeneralWarning: true,
       duplicateFileWarning: false,
     });
+  });
+});
+
+describe('Textos reales de la guía v1.1 (prueba del 2026-12-28)', () => {
+  const REF_V11 = '1-25-220-120-CV-CT-NTCA-CO-PR1228A';
+
+  it('consecutivo 404 del 3051, pendiente desde el 14/12', () => {
+    expect(
+      interpretConsecutive(
+        problem(
+          404,
+          'La referencia no existe en Siesa',
+          "La referencia '1-25-220-120-CV-CT-NTCA-CO-ST' aún no existe en Siesa. Su plano General (id 11) está pendiente de generarse.",
+        ),
+      ),
+    ).toEqual({ state: 'PENDING', apiRecordId: 11 });
+  });
+
+  it('409 por reenviar un General pendiente: se enlaza', () => {
+    expect(
+      interpretRegister(
+        problem(
+          409,
+          'Conflicto con un plano ya registrado',
+          `Ya existe un plano General pendiente (id 12) para la referencia '${REF_V11}'. Espere a que se genere el archivo antes de enviar otro para la misma referencia.`,
+        ),
+      ),
+    ).toEqual({ outcome: 'LINKED', apiRecordId: 12 });
+  });
+
+  it('201 del General sin unidadInventario: la API completa UND y queda Pendiente', () => {
+    const outcome = interpretRegister(
+      response(
+        201,
+        {
+          id: 12,
+          categoria: 'ProductoTerminado',
+          referencia: REF_V11,
+          unidadInventario: 'UND',
+          unidadOrden: 'UND',
+          estado: 'Pendiente',
+          fechaProcesado: null,
+          archivoPlano: null,
+          advertencias: [],
+        },
+        'https://rymelapisiesa.kompasslabs.com/api/producto-terminado/general/12',
+      ),
+    );
+    expect(outcome).toMatchObject({ outcome: 'REGISTERED', apiRecordId: 12 });
+  });
+
+  it('400 de tipo (plan como número): trae `request` y `$.…`, es un error interno', () => {
+    const outcome = interpretRegister(
+      problem(400, 'Los datos enviados no son válidos.', null, {
+        request: ['The request field is required.'],
+        '$.criterios[0].plan': [
+          'The JSON value could not be converted to System.String. Path: $.criterios[0].plan | LineNumber: 0 | BytePositionInLine: 61.',
+        ],
+      }),
+    );
+    expect(outcome.outcome).toBe('REJECTED');
   });
 });

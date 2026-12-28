@@ -93,7 +93,6 @@ describe('Descripciones técnicas de producto terminado', () => {
     const built = build(element3051());
     expect(built.body).toEqual({
       referencia: '1-25-220-120-CV-CT-NTCA-CO-ST',
-      codigoDescripcion: 'CV',
       campos: [
         { campo: 'Potencia', dato: '25' },
         { campo: 'TensionPrimariaNominal', dato: '220' },
@@ -121,6 +120,17 @@ describe('Descripciones técnicas de producto terminado', () => {
     ]);
     expect(dato(built, 'Fases')?.origin).toBe('Referencia SAP');
     expect(dato(built, 'Pais')?.origin).toBe('País de la norma');
+  });
+
+  it('guía v1.1: el código CV no se envía, se muestra como «Lo pone la API»', () => {
+    const built = build(element3051());
+    expect(built.body).not.toHaveProperty('codigoDescripcion');
+    expect(dato(built, 'codigoDescripcion')).toMatchObject({
+      value: 'CV',
+      origin: 'Lo pone la API',
+      problem: null,
+      provisional: false,
+    });
   });
 
   it('busca los segmentos por su campo, no por su posición', () => {

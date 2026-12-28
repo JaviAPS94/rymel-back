@@ -35,13 +35,16 @@ interface ProblemDetails {
   errors?: Record<string, string[]> | null;
 }
 
-/** Datos del plano General de producto terminado (guía 6.1 y 10.1). */
+/**
+ * Datos del plano General de producto terminado (guía v1.1, 6.1 y 10.1).
+ * `unidadInventario` es opcional desde la v1.1: si no se envía, la API pone UND.
+ */
 export interface GeneralFinishedGoodPayload {
   referencia: string;
   descripcion: string;
   descripcionCorta: string;
   tipoInventario: string;
-  unidadInventario: string;
+  unidadInventario?: string;
   configSerial: string;
 }
 

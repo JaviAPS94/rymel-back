@@ -9,7 +9,11 @@ import {
 } from './siesa-responses';
 
 export type GeneralField = keyof GeneralFinishedGoodPayload;
-export type FieldOrigin = 'NORMA' | 'DISEÑO' | 'TIPO';
+/** `API`: no se envía y la API pone su valor (guía v1.1, sección 7). */
+export type FieldOrigin = 'NORMA' | 'DISEÑO' | 'TIPO' | 'API';
+
+/** Lo que pone la API cuando el tipo no tiene unidad de inventario (guía v1.1, 4 y 7). */
+export const API_DEFAULT_UNIT = 'UND';
 
 export interface GeneralFieldPreview {
   field: GeneralField;
@@ -107,12 +111,21 @@ export const generalFields = (source: GeneralSource): GeneralFieldPreview[] => {
       origin: 'TIPO',
       missing: fromType('tipo de inventario'),
     },
-    {
-      field: 'unidadInventario',
-      value: clean(source.siesaInventoryUnit),
-      origin: 'TIPO',
-      missing: fromType('unidad de inventario'),
-    },
+    // Guía v1.1: opcional. Si el tipo la tiene, se envía (la API respeta lo
+    // enviado); si no, no se envía y la API pone UND.
+    clean(source.siesaInventoryUnit)
+      ? {
+          field: 'unidadInventario',
+          value: clean(source.siesaInventoryUnit),
+          origin: 'TIPO',
+          missing: fromType('unidad de inventario'),
+        }
+      : {
+          field: 'unidadInventario',
+          value: API_DEFAULT_UNIT,
+          origin: 'API',
+          missing: '',
+        },
     {
       field: 'configSerial',
       value: clean(source.siesaSerialConfig),
@@ -147,12 +160,17 @@ export const generalFields = (source: GeneralSource): GeneralFieldPreview[] => {
   });
 };
 
-/** El General listo para enviar, o `null` si algún campo tiene un problema. */
+/**
+ * El General listo para enviar, o `null` si algún campo tiene un problema.
+ * Los campos que pone la API (`origin: 'API'`) no se envían.
+ */
 export const generalPayload = (
   fields: GeneralFieldPreview[],
 ): GeneralFinishedGoodPayload | null => {
   if (fields.some((field) => field.problem || !field.value)) return null;
   return Object.fromEntries(
-    fields.map((field) => [field.field, field.value]),
+    fields
+      .filter((field) => field.origin !== 'API')
+      .map((field) => [field.field, field.value]),
   ) as unknown as GeneralFinishedGoodPayload;
 };

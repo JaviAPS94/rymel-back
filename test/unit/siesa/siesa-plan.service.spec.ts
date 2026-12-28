@@ -395,7 +395,6 @@ describe('SiesaPlanService con Parámetros', () => {
       '/api/producto-terminado/parametros',
       {
         referencia: '1-25-220-120-CV-CT-NTCA-CO-ST',
-        unidadVenta: 'UND',
         bodegaAsignacion: 'RCAL',
       },
       expect.objectContaining({ bodegaAsignacion: 'Bodega de asignación' }),
