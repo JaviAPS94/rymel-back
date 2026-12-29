@@ -102,6 +102,23 @@ describe('buildReference', () => {
     fieldLabels: { connection: 'Conexión' },
   };
 
+  it('un valor por defecto numérico, sin tocar, entra en la referencia', () => {
+    // El cliente precarga el valor por defecto tal cual lo guarda la
+    // definición: número en `power`, texto en `phases` (selección).
+    const values = valuesToMap([
+      { key: 'phases', value: '1' },
+      { key: 'power', value: 25 },
+      { key: 'primaryVoltage', value: 220 },
+      { key: 'secondaryVoltage', value: '120' },
+      { key: 'connection', value: 'CG' },
+      { key: 'specification', value: 'ST' },
+    ]);
+    expect(values.power).toBe('25');
+    expect(buildReference('-', V1, { ...ctx, values }).reference).toBe(
+      '1-25-220-120-CVFM-CG-NTCA-CO-ST',
+    );
+  });
+
   it('deja el hueco y lo informa cuando falta un valor', () => {
     const built = buildReference('-', V1, {
       ...ctx,
