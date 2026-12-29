@@ -12,8 +12,13 @@ import {
   SiesaItemRegistration,
   SiesaRegistrationOutcome,
 } from './entities/siesa-item-registration.entity';
-import { SiesaPlansClient } from './siesa-plans.client';
-import { RegisterOutcome, SiesaItemState } from './siesa-responses';
+import { GENERAL_FINISHED_GOOD, SiesaPlansClient } from './siesa-plans.client';
+import {
+  CancelOutcome,
+  RegisterOutcome,
+  SiesaItemState,
+} from './siesa-responses';
+import { isCancellable, recordCancellation } from './siesa-plan.service';
 import {
   GeneralFieldPreview,
   generalFields,
@@ -22,6 +27,12 @@ import {
 
 const PLAN = 'GENERAL';
 const CATEGORY = 'PRODUCTO_TERMINADO';
+/** Planos que dependen del General y se cancelan antes que él (guía v1.2, 6.7). */
+const DEPENDENT_PLANS: [string, string][] = [
+  ['DESC_TECNICAS', 'Descripciones técnicas'],
+  ['CRITERIOS', 'Criterios'],
+  ['PARAMETROS', 'Parámetros'],
+];
 
 /** Estado de un elemento: el de Siesa (D4) o, justo después de matricular sin respuesta, «por verificar». */
 export type ElementSiesaState =
@@ -54,6 +65,13 @@ export interface GeneralItemPreview {
   /** El último intento se hizo desde otro diseño. */
   fromOtherDesign: boolean;
   canRegister: boolean;
+  /** El General sigue Pendiente en la API y se puede cancelar (guía v1.2, 6.7). */
+  canCancel: boolean;
+}
+
+export interface CancelResult {
+  item: GeneralItemPreview;
+  outcome: CancelOutcome;
 }
 
 export interface RegisterResult {
@@ -134,6 +152,52 @@ export class SiesaGeneralService {
     return { item, outcome };
   }
 
+  /**
+   * Cancela en la API el General pendiente del elemento (guía v1.2, 6.7). Va
+   * de último: si Parámetros, Criterios o Descripciones técnicas siguen
+   * pendientes, primero hay que cancelarlos.
+   */
+  async cancel(
+    designId: number,
+    elementId: number,
+    actor: string,
+  ): Promise<CancelResult> {
+    const design = await this.loadDesign(designId);
+    const element = this.elementOf(design, elementId);
+    const last = await this.lastRegistration(element.id);
+    if (!isCancellable(last)) {
+      throw new ConflictException(
+        'El General no tiene un envío pendiente para cancelar',
+      );
+    }
+    const pending: string[] = [];
+    for (const [plan, label] of DEPENDENT_PLANS) {
+      const row = await this.registrations.findOne({
+        where: { elementId: element.id, plan },
+        order: { createdAt: 'DESC', id: 'DESC' },
+      });
+      if (isCancellable(row)) pending.push(label);
+    }
+    if (pending.length > 0) {
+      throw new ConflictException({
+        message: `El General se cancela de último. Cancela primero: ${pending.join(', ')}`,
+        pending,
+      });
+    }
+    const { outcome, raw } = await this.client.cancelRecord(
+      GENERAL_FINISHED_GOOD,
+      last.apiRecordId,
+    );
+    await recordCancellation(
+      this.registrations,
+      last,
+      outcome,
+      raw.kind === 'response' ? (raw.body ?? { status: raw.status }) : raw,
+      actor,
+    );
+    return { item: await this.itemPreview(design, element), outcome };
+  }
+
   /** Actualiza el estado del último envío (Pendiente → Generado → ítem N) y resuelve «por verificar». */
   async refresh(
     designId: number,
@@ -203,6 +267,7 @@ export class SiesaGeneralService {
       lastRegistration: last ? this.toLast(last) : null,
       fromOtherDesign: !!last && last.designId !== design.id,
       canRegister: problems.length === 0 && siesa.state === 'AVAILABLE',
+      canCancel: siesa.state === 'PENDING' && isCancellable(last),
     };
   }
 

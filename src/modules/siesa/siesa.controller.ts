@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -71,6 +72,29 @@ export class SiesaController {
     return this.general.register(id, elementId, actor(request));
   }
 
+  @Delete(':id/elements/:elementId/siesa/general')
+  @ApiOperation({
+    summary:
+      'Cancela en la API el General pendiente del elemento (guía v1.2, 6.7)',
+  })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Intento hecho; `outcome` dice si se canceló, ya se había generado o no se sabe',
+  })
+  @ApiResponse({
+    status: 409,
+    description:
+      'No hay un envío pendiente, o quedan otros planos pendientes que se cancelan antes',
+  })
+  cancel(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('elementId', ParseIntPipe) elementId: number,
+    @Req() request: Request,
+  ) {
+    return this.general.cancel(id, elementId, actor(request));
+  }
+
   @Post(':id/elements/:elementId/siesa/general/refresh')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -121,6 +145,25 @@ export class SiesaController {
     return this.plans.register(id, elementId, plan, actor(request), {
       resend: body?.resend === true,
     });
+  }
+
+  @Delete(':id/elements/:elementId/siesa/:plan')
+  @ApiOperation({
+    summary:
+      'Cancela en la API el último envío pendiente del plano (guía v1.2, 6.7)',
+  })
+  @ApiResponse({ status: 400, description: 'Plano desconocido' })
+  @ApiResponse({
+    status: 409,
+    description: 'El plano no tiene un envío pendiente',
+  })
+  cancelPlan(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('elementId', ParseIntPipe) elementId: number,
+    @Param('plan') plan: string,
+    @Req() request: Request,
+  ) {
+    return this.plans.cancel(id, elementId, plan, actor(request));
   }
 
   @Post(':id/elements/:elementId/siesa/:plan/refresh')

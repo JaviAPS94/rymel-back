@@ -21,6 +21,12 @@ export enum SiesaRegistrationOutcome {
   REJECTED = 'REJECTED',
   /** No se sabe si llegó (red, tiempo agotado): se resuelve con el consecutivo. */
   UNKNOWN = 'UNKNOWN',
+  /**
+   * Se canceló en la API un envío pendiente (guía v1.2, 6.7). Es una fila
+   * nueva con el id del registro cancelado; el envío original queda con
+   * estado `Cancelado`. Después se puede volver a matricular.
+   */
+  CANCELLED = 'CANCELLED',
 }
 
 /**
@@ -68,7 +74,7 @@ export class SiesaItemRegistration {
   @Column('nvarchar', { length: 20 })
   outcome: SiesaRegistrationOutcome;
 
-  /** Último estado visto en la API: `Pendiente` o `Generado`. */
+  /** Último estado visto en la API: `Pendiente`, `Generado` o `Cancelado` (Rymel). */
   @Column('nvarchar', { length: 20, nullable: true })
   status: string | null;
 

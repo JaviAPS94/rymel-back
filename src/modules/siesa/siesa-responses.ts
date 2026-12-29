@@ -1,6 +1,6 @@
 /**
- * Interpretación de las respuestas de la API de planos Siesa (guía v1.1,
- * secciones 6.5, 6.6, 8, 8.1 y 8.2). Funciones puras: reciben la respuesta
+ * Interpretación de las respuestas de la API de planos Siesa (guía v1.2,
+ * secciones 6.5, 6.6, 6.7, 8, 8.1 y 8.2). Funciones puras: reciben la respuesta
  * cruda del cliente y devuelven lo que significa para Rymel.
  *
  * Siesa es la fuente de verdad (change `siesa-item-registration`, D4): el
@@ -36,7 +36,7 @@ interface ProblemDetails {
 }
 
 /**
- * Datos del plano General de producto terminado (guía v1.1, 6.1 y 10.1).
+ * Datos del plano General de producto terminado (guía v1.2, 6.1 y 10.1).
  * `unidadInventario` es opcional desde la v1.1: si no se envía, la API pone UND.
  */
 export interface GeneralFinishedGoodPayload {
@@ -252,6 +252,64 @@ export const interpretRegister = (
       reason: 'NOT_FOUND',
       message: 'La API no tiene esa ruta',
     };
+  }
+  if (raw.status >= 500) {
+    return {
+      outcome: 'UNKNOWN',
+      reason: 'SERVER_ERROR',
+      message: `La API respondió ${raw.status}`,
+    };
+  }
+  return {
+    outcome: 'UNKNOWN',
+    reason: 'UNRECOGNIZED',
+    message: `Respuesta no reconocida de la API (${raw.status})`,
+  };
+};
+
+// ------------------------------------------- cancelar un registro (6.7, v1.2)
+
+export type CancelOutcome =
+  /** 204: cancelado; desde ahí, consultar ese id responde 404. */
+  | { outcome: 'CANCELLED' }
+  /** 404: la API ya no tiene ese registro (p. ej. se canceló por fuera de Rymel). */
+  | { outcome: 'NOT_FOUND'; message: string }
+  /** 409: ya se generó en un archivo plano; no se puede cancelar. */
+  | { outcome: 'GENERATED'; flatFile: string | null; message: string }
+  /** 409: es un General y la referencia tiene otros planos pendientes. */
+  | { outcome: 'PENDING_PLANS'; message: string }
+  | { outcome: 'CONFLICT'; message: string }
+  /** No se sabe si se canceló (red, tiempo agotado, 5xx). */
+  | { outcome: 'UNKNOWN'; reason: string; message: string };
+
+/** Respuesta de `DELETE {ruta del POST}/{id}` (guía v1.2, 6.7 y 10.8). */
+export const interpretCancel = (raw: SiesaRawResponse): CancelOutcome => {
+  if (raw.kind === 'network') {
+    return { outcome: 'UNKNOWN', reason: raw.reason, message: raw.message };
+  }
+  if (raw.status === 204 || raw.status === 200) return { outcome: 'CANCELLED' };
+  if (raw.status === 404) {
+    return {
+      outcome: 'NOT_FOUND',
+      message: 'La API ya no tiene ese registro',
+    };
+  }
+  if (raw.status === 409) {
+    const original = (asObject(raw.body) as ProblemDetails).detail ?? '';
+    const detail = withoutQuoted(original);
+    // «El plano General (id 12) se cancela de último: la referencia … todavía
+    // tiene pendientes Parámetros (id 9). Cancélelos primero.» (10.8)
+    if (/cancela de [uú]ltimo|tiene pendientes/i.test(detail)) {
+      return { outcome: 'PENDING_PLANS', message: original };
+    }
+    if (/gener[oó]|generado/i.test(detail)) {
+      return {
+        outcome: 'GENERATED',
+        flatFile: flatFileIn(detail),
+        message: original,
+      };
+    }
+    return { outcome: 'CONFLICT', message: original || 'Conflicto' };
   }
   if (raw.status >= 500) {
     return {
