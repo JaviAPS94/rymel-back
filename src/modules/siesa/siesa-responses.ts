@@ -1,5 +1,5 @@
 /**
- * Interpretación de las respuestas de la API de planos Siesa (guía v1.0,
+ * Interpretación de las respuestas de la API de planos Siesa (guía v1.1,
  * secciones 6.5, 6.6, 8, 8.1 y 8.2). Funciones puras: reciben la respuesta
  * cruda del cliente y devuelven lo que significa para Rymel.
  *
