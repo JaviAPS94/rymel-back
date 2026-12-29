@@ -6,7 +6,7 @@ import { API_ORIGIN, API_SALES_UNIT, TYPE_ORIGIN } from './siesa-constants';
 import { codeProblem, referenceOf } from './plan-rules';
 
 /**
- * Parámetros de producto terminado (guía v1.1, 6.2 y 10.4; spec «Datos de
+ * Parámetros de producto terminado (guía v1.2, 6.2 y 10.4; spec «Datos de
  * Parámetros»): referencia SAP y la bodega de asignación del tipo. La unidad
  * de venta se envía solo si el tipo la tiene; si no, la pone la API (UND),
  * igual que los parámetros de planeación (sección 7). Change `siesa-fixed-values`.

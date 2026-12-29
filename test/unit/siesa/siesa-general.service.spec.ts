@@ -65,9 +65,14 @@ const setup = (
       return row;
     }),
     findOne: jest.fn(
-      async ({ where }: { where: { elementId: number } }) =>
-        [...rows].reverse().find((row) => row.elementId === where.elementId) ??
-        null,
+      async ({ where }: { where: { elementId: number; plan?: string } }) =>
+        [...rows]
+          .reverse()
+          .find(
+            (row) =>
+              row.elementId === where.elementId &&
+              (where.plan === undefined || row.plan === where.plan),
+          ) ?? null,
     ),
     update: jest.fn(
       async (id: number, changes: Partial<SiesaItemRegistration>) => {
@@ -81,6 +86,7 @@ const setup = (
     ),
     registerGeneralFinishedGood: jest.fn(),
     generalFinishedGood: jest.fn(),
+    cancelRecord: jest.fn(),
   };
   const service = new SiesaGeneralService(
     designRepo as unknown as Repository<Design>,
@@ -92,7 +98,7 @@ const setup = (
       outcome,
       raw: { kind: 'response', status: 201, body: {} },
     });
-  return { service, client, rows, answer };
+  return { service, client, rows, answer, registrations };
 };
 
 describe('SiesaGeneralService: vista previa', () => {
@@ -406,5 +412,97 @@ describe('SiesaGeneralService: actualizar estado', () => {
 
     expect(item.siesa.state).toBe('AVAILABLE');
     expect(item.canRegister).toBe(true);
+  });
+});
+
+describe('SiesaGeneralService: cancelar el General pendiente (guía v1.2, 6.7)', () => {
+  const sent = async () => {
+    const states: Record<string, SiesaItemState> = {};
+    const ctx = setup([design(29, [element(3051, 'REF-A')])], states);
+    ctx.answer({
+      outcome: 'REGISTERED',
+      apiRecordId: 12,
+      status: 'Pendiente',
+      warnings: [],
+      duplicateFileWarning: false,
+      noGeneralWarning: false,
+      location: null,
+    });
+    await ctx.service.register(29, 3051, 'ana');
+    states['REF-A'] = { state: 'PENDING', apiRecordId: 12 };
+    return { ...ctx, states };
+  };
+
+  it('pendiente: se puede cancelar; 204 lo deja cancelado y disponible otra vez', async () => {
+    const ctx = await sent();
+    expect((await ctx.service.preview(29))[0].canCancel).toBe(true);
+    ctx.client.cancelRecord.mockImplementationOnce(async () => {
+      ctx.states['REF-A'] = AVAILABLE;
+      return {
+        outcome: { outcome: 'CANCELLED' },
+        raw: { kind: 'response', status: 204, body: undefined },
+      };
+    });
+
+    const result = await ctx.service.cancel(29, 3051, 'ana@rymel.com');
+
+    expect(ctx.client.cancelRecord).toHaveBeenCalledWith(
+      '/api/producto-terminado/general',
+      12,
+    );
+    expect(result.outcome).toEqual({ outcome: 'CANCELLED' });
+    expect(result.item.siesa).toEqual(AVAILABLE);
+    expect(result.item.canRegister).toBe(true);
+    expect(result.item.canCancel).toBe(false);
+    expect(ctx.rows[0].status).toBe('Cancelado');
+    expect(ctx.rows.at(-1)).toMatchObject({
+      plan: 'GENERAL',
+      outcome: SiesaRegistrationOutcome.CANCELLED,
+      apiRecordId: 12,
+      createdBy: 'ana@rymel.com',
+    });
+  });
+
+  it('va de último: con Parámetros pendientes responde 409 sin llamar a la API', async () => {
+    const ctx = await sent();
+    await ctx.registrations.save({
+      elementId: 3051,
+      designId: 29,
+      plan: 'PARAMETROS',
+      outcome: SiesaRegistrationOutcome.REGISTERED,
+      apiRecordId: 9,
+      status: 'Pendiente',
+    });
+    await expect(ctx.service.cancel(29, 3051, 'ana')).rejects.toMatchObject({
+      response: {
+        message: 'El General se cancela de último. Cancela primero: Parámetros',
+        pending: ['Parámetros'],
+      },
+    });
+    expect(ctx.client.cancelRecord).not.toHaveBeenCalled();
+  });
+
+  it('Parámetros ya cancelados no bloquean', async () => {
+    const ctx = await sent();
+    await ctx.registrations.save({
+      elementId: 3051,
+      designId: 29,
+      plan: 'PARAMETROS',
+      outcome: SiesaRegistrationOutcome.CANCELLED,
+      apiRecordId: 9,
+      status: 'Cancelado',
+    });
+    ctx.client.cancelRecord.mockResolvedValueOnce({
+      outcome: { outcome: 'CANCELLED' },
+      raw: { kind: 'response', status: 204, body: undefined },
+    });
+    await expect(ctx.service.cancel(29, 3051, 'ana')).resolves.toBeDefined();
+  });
+
+  it('sin envío pendiente: 409', async () => {
+    const ctx = setup([design(29, [element(3051, 'REF-A')])]);
+    await expect(ctx.service.cancel(29, 3051, 'ana')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 });

@@ -144,6 +144,36 @@ describe('Descripciones técnicas de producto terminado', () => {
     expect(built.rows.some((row) => row.provisional)).toBe(false);
   });
 
+  it('guía v1.2: los valores fijos marcados como provisionales se señalan y se envían igual', async () => {
+    const provisional = ['Familia', 'Descripción Familia', 'Unid/Equivalente'];
+    configured = SEEDED.map((field) =>
+      provisional.includes(field.siesaField)
+        ? ({ ...field, provisional: true } as SiesaTechnicalField)
+        : field,
+    );
+    const built = await build(element3051());
+    expect(
+      built.rows.filter((row) => row.provisional).map((row) => row.key),
+    ).toEqual(provisional);
+    expect(dato(built, 'Familia')).toMatchObject({
+      value: '9.24',
+      problem: null,
+    });
+    expect(built.body?.campos).toEqual(
+      expect.arrayContaining([{ campo: 'Familia', dato: '9.24' }]),
+    );
+  });
+
+  it('provisional solo cuenta con valor fijo', async () => {
+    configured = SEEDED.map((field) =>
+      field.siesaField === 'Fases'
+        ? ({ ...field, provisional: true } as SiesaTechnicalField)
+        : field,
+    );
+    const built = await build(element3051());
+    expect(dato(built, 'Fases')?.provisional).toBe(false);
+  });
+
   it('guía v1.1: el código CV no se envía, se muestra como «Lo pone la API»', async () => {
     const built = await build(element3051());
     expect(built.body).not.toHaveProperty('codigoDescripcion');

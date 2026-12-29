@@ -13,7 +13,7 @@ import {
   SiesaRegistrationOutcome,
 } from './entities/siesa-item-registration.entity';
 import { SiesaPlansClient } from './siesa-plans.client';
-import { RegisterOutcome } from './siesa-responses';
+import { CancelOutcome, RegisterOutcome } from './siesa-responses';
 import {
   BuiltPlan,
   PlanBuilder,
@@ -65,6 +65,8 @@ export interface PlanItemPreview {
   canRegister: boolean;
   /** Por verificar: solo se puede reenviar con confirmación (D5). */
   canResend: boolean;
+  /** El último envío sigue Pendiente en la API: se puede cancelar (guía v1.2, 6.7). */
+  canCancel: boolean;
   provisionalCount: number;
 }
 
@@ -72,6 +74,59 @@ export interface PlanRegisterResult {
   item: PlanItemPreview;
   outcome: RegisterOutcome;
 }
+
+export interface PlanCancelResult {
+  item: PlanItemPreview;
+  outcome: CancelOutcome;
+}
+
+/** Un envío que la API tiene Pendiente y que, por eso, se puede cancelar. */
+export const isCancellable = (
+  row: SiesaItemRegistration | null | undefined,
+): row is SiesaItemRegistration & { apiRecordId: number } =>
+  !!row &&
+  (row.outcome === SiesaRegistrationOutcome.REGISTERED ||
+    row.outcome === SiesaRegistrationOutcome.LINKED) &&
+  typeof row.apiRecordId === 'number' &&
+  row.status !== 'Generado' &&
+  row.status !== 'Cancelado';
+
+/**
+ * Guarda en la bitácora lo que respondió la API al cancelar (D-cancel): si se
+ * canceló (o la API ya no lo tiene), el envío queda `Cancelado` y se agrega
+ * una fila `CANCELLED`; si ya se había generado, se anota el archivo.
+ */
+export const recordCancellation = async (
+  registrations: Repository<SiesaItemRegistration>,
+  last: SiesaItemRegistration & { apiRecordId: number },
+  outcome: CancelOutcome,
+  response: unknown,
+  actor: string,
+): Promise<void> => {
+  if (outcome.outcome === 'CANCELLED' || outcome.outcome === 'NOT_FOUND') {
+    await registrations.update(last.id, { status: 'Cancelado' });
+    await registrations.save(
+      registrations.create({
+        elementId: last.elementId,
+        designId: last.designId,
+        plan: last.plan,
+        category: last.category,
+        reference: last.reference,
+        apiRecordId: last.apiRecordId,
+        outcome: SiesaRegistrationOutcome.CANCELLED,
+        status: 'Cancelado',
+        request: JSON.stringify({ cancelar: last.apiRecordId }),
+        response: JSON.stringify(response),
+        createdBy: actor,
+      }),
+    );
+  } else if (outcome.outcome === 'GENERATED') {
+    await registrations.update(last.id, {
+      status: 'Generado',
+      ...(outcome.flatFile ? { flatFile: outcome.flatFile } : {}),
+    });
+  }
+};
 
 /**
  * Vista previa, matrícula y seguimiento de Parámetros, Criterios y
@@ -161,6 +216,43 @@ export class SiesaPlanService {
     return { item: await this.itemPreview(builder, element, built), outcome };
   }
 
+  /** Cancela en la API el último envío del plano, si sigue Pendiente (guía v1.2, 6.7). */
+  async cancel(
+    designId: number,
+    elementId: number,
+    slug: string,
+    actor: string,
+  ): Promise<PlanCancelResult> {
+    const builder = this.builderOf(slug);
+    const design = await loadDesignWithElements(this.designs, designId);
+    const element = elementOfDesign(design, elementId);
+    const last = await this.last(element.id, builder.key);
+    if (!isCancellable(last)) {
+      throw new ConflictException(
+        `${builder.label} no tiene un envío pendiente para cancelar`,
+      );
+    }
+    const { outcome, raw } = await this.client.cancelRecord(
+      builder.apiPath,
+      last.apiRecordId,
+    );
+    await recordCancellation(
+      this.registrations,
+      last,
+      outcome,
+      raw.kind === 'response' ? (raw.body ?? { status: raw.status }) : raw,
+      actor,
+    );
+    return {
+      item: await this.itemPreview(
+        builder,
+        element,
+        await builder.build(design, element),
+      ),
+      outcome,
+    };
+  }
+
   /** Pendiente → Generado, consultando el registro en la API por su id. */
   async refresh(
     designId: number,
@@ -219,6 +311,7 @@ export class SiesaPlanService {
       canRegister:
         complete && (state.state === 'AVAILABLE' || state.state === 'REJECTED'),
       canResend: complete && state.state === 'UNVERIFIED',
+      canCancel: state.state === 'PENDING' && isCancellable(last),
       provisionalCount: built.rows.filter((row) => row.provisional).length,
     };
   }
@@ -267,6 +360,9 @@ export class SiesaPlanService {
     const last = await this.last(element.id, builder.key);
     if (!last) return { state: 'AVAILABLE' };
     switch (last.outcome) {
+      // Cancelado en la API: se puede volver a matricular (guía v1.2, 6.7).
+      case SiesaRegistrationOutcome.CANCELLED:
+        return { state: 'AVAILABLE' };
       case SiesaRegistrationOutcome.REJECTED:
         return {
           state: 'REJECTED',

@@ -4,10 +4,12 @@ import { firstValueFrom } from 'rxjs';
 import { AxiosError } from 'axios';
 import {
   ApiRecordState,
+  CancelOutcome,
   GeneralFinishedGoodPayload,
   RegisterOutcome,
   SiesaItemState,
   SiesaRawResponse,
+  interpretCancel,
   interpretConsecutive,
   interpretRecord,
   interpretRegister,
@@ -17,10 +19,10 @@ import {
 export const REGISTER_TIMEOUT_MS = 15_000;
 export const QUERY_TIMEOUT_MS = 8_000;
 
-const GENERAL_FINISHED_GOOD = '/api/producto-terminado/general';
+export const GENERAL_FINISHED_GOOD = '/api/producto-terminado/general';
 
 /**
- * Cliente de la API de planos Siesa (guía de integración v1.1, 14/12/2026).
+ * Cliente de la API de planos Siesa (guía de integración v1.2, 29/12/2026).
  *
  * Solo transporta y delega el significado en `siesa-responses.ts`. Nunca lanza
  * por una respuesta HTTP: un 400 o un 409 son respuestas válidas que hay que
@@ -82,8 +84,24 @@ export class SiesaPlansClient {
     );
   }
 
+  /**
+   * Cancela un registro que sigue Pendiente (`DELETE {ruta}/{id}`, guía v1.2,
+   * 6.7). El General se cancela de último; un registro Generado ya no se puede.
+   */
+  async cancelRecord(
+    apiPath: string,
+    id: number,
+  ): Promise<{ outcome: CancelOutcome; raw: SiesaRawResponse }> {
+    const raw = await this.request(
+      'DELETE',
+      `${apiPath}/${id}`,
+      REGISTER_TIMEOUT_MS,
+    );
+    return { outcome: interpretCancel(raw), raw };
+  }
+
   private async request(
-    method: 'GET' | 'POST',
+    method: 'GET' | 'POST' | 'DELETE',
     path: string,
     timeout: number,
     data?: unknown,

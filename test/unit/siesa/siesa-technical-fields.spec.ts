@@ -42,6 +42,7 @@ describe('Reglas de los campos de la descripción técnica', () => {
         source: 'FIXED',
         fieldKey: null,
         fixedValue: 'VEGETAL',
+        provisional: false,
       },
       {
         name: 'Fases',
@@ -50,6 +51,7 @@ describe('Reglas de los campos de la descripción técnica', () => {
         source: 'SAP_SEGMENT',
         fieldKey: 'phases',
         fixedValue: null,
+        provisional: false,
       },
       {
         name: 'País',
@@ -58,6 +60,31 @@ describe('Reglas de los campos de la descripción técnica', () => {
         source: 'COUNTRY',
         fieldKey: null,
         fixedValue: null,
+        provisional: false,
+      },
+    ]);
+  });
+
+  it('provisional: solo con valor fijo, y debe ser verdadero o falso', () => {
+    const { fields, problems } = validateTechnicalFields([
+      { ...fixed('Familia', '9.24'), provisional: true },
+      {
+        name: 'Fases',
+        siesaField: 'Fases',
+        source: 'SAP_SEGMENT',
+        fieldKey: 'phases',
+        provisional: true,
+      },
+    ]);
+    expect(problems).toEqual([]);
+    expect(fields.map((field) => field.provisional)).toEqual([true, false]);
+    expect(
+      validateTechnicalFields([{ ...fixed('Familia'), provisional: 'sí' }])
+        .problems,
+    ).toEqual([
+      {
+        path: 'fields[0].provisional',
+        message: 'Provisional debe ser verdadero o falso',
       },
     ]);
   });

@@ -13,7 +13,7 @@ export const SIESA_CODES = {
   siesaInventoryUnit: { label: 'Unidad de inventario', maxLength: 4 },
   siesaSerialConfig: { label: 'Configuración de serial', maxLength: 10 },
   // Change `siesa-fixed-values`: lo que antes era fijo en el código o lo ponía
-  // la API. Vacío: no se envía y la API pone su valor (guía v1.1, 6.1–6.4).
+  // la API. Vacío: no se envía y la API pone su valor (guía v1.2, 6.1–6.4).
   siesaOrderUnit: { label: 'Unidad de orden', maxLength: 4 },
   siesaTaxGroup: { label: 'Grupo impositivo', maxLength: 4 },
   siesaWarehouse: { label: 'Bodega de asignación', maxLength: 5 },

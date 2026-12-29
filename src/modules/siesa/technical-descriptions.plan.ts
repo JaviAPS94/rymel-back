@@ -39,7 +39,7 @@ const text = (value: unknown): string | null => {
 };
 
 /**
- * Descripciones técnicas de producto terminado (guía v1.1, 6.4, 9.5 y 10.6).
+ * Descripciones técnicas de producto terminado (guía v1.2, 6.4, 9.5 y 10.6).
  * Qué campos se envían, con qué nombre de Siesa, en qué orden y de dónde
  * sale cada dato se configura por tipo en el admin (change
  * `siesa-technical-fields`). El código de descripción CV lo pone la API.
@@ -134,7 +134,12 @@ export class TechnicalDescriptionsPlan implements PlanBuilder {
         value,
         origin,
         problem,
-        provisional: false,
+        // Un valor fijo marcado como provisional en el admin: la guía v1.2
+        // (6.4) pide que Familia, Descripción Familia y Unid/Equivalente sean
+        // las de cada transformador, y su origen aún no está definido.
+        provisional:
+          field.source === TechnicalFieldSource.FIXED &&
+          field.provisional === true,
       });
       if (value && !problem)
         campos.push({ campo: field.siesaField, dato: value });

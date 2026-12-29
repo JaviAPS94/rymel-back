@@ -102,6 +102,7 @@ const setup = (
     ),
     registerPlan: jest.fn(),
     planRecord: jest.fn(),
+    cancelRecord: jest.fn(),
   };
   const service = new SiesaPlanService(
     {
@@ -340,6 +341,119 @@ describe('SiesaPlanService: matricular y estado', () => {
       state: 'GENERATED',
       apiRecordId: 21,
       flatFile: '02_Parametros_20261216_101600.txt',
+    });
+  });
+});
+
+describe('SiesaPlanService: cancelar un envío pendiente (guía v1.2, 6.7)', () => {
+  const sent = async () => {
+    const ctx = setup([design(29, [element(3051, 'REF-A')])]);
+    await ctx.general(3051, SiesaRegistrationOutcome.REGISTERED);
+    ctx.answer(registered(21));
+    await ctx.service.register(29, 3051, 'prueba', 'ana');
+    return ctx;
+  };
+  const cancelAnswer = (
+    ctx: ReturnType<typeof setup>,
+    outcome: object,
+    status = 204,
+  ) =>
+    ctx.client.cancelRecord.mockResolvedValueOnce({
+      outcome,
+      raw: { kind: 'response', status, body: undefined },
+    });
+
+  it('pendiente: se puede cancelar; 204 lo deja cancelado y se puede volver a matricular', async () => {
+    const ctx = await sent();
+    const before = (await ctx.service.preview(29, 'prueba'))[0];
+    expect(before.canCancel).toBe(true);
+    cancelAnswer(ctx, { outcome: 'CANCELLED' });
+
+    const result = await ctx.service.cancel(
+      29,
+      3051,
+      'prueba',
+      'ana@rymel.com',
+    );
+
+    expect(ctx.client.cancelRecord).toHaveBeenCalledWith(
+      '/api/producto-terminado/prueba',
+      21,
+    );
+    expect(result.outcome).toEqual({ outcome: 'CANCELLED' });
+    expect(result.item.state).toEqual({ state: 'AVAILABLE' });
+    expect(result.item.canRegister).toBe(true);
+    expect(result.item.canCancel).toBe(false);
+    const original = ctx.rows.find(
+      (row) =>
+        row.apiRecordId === 21 &&
+        row.outcome === SiesaRegistrationOutcome.REGISTERED,
+    );
+    expect(original?.status).toBe('Cancelado');
+    expect(ctx.rows.at(-1)).toMatchObject({
+      plan: 'PARAMETROS',
+      outcome: SiesaRegistrationOutcome.CANCELLED,
+      apiRecordId: 21,
+      status: 'Cancelado',
+      reference: 'REF-A',
+      createdBy: 'ana@rymel.com',
+    });
+  });
+
+  it('404: la API ya no lo tiene; también queda cancelado', async () => {
+    const ctx = await sent();
+    cancelAnswer(ctx, { outcome: 'NOT_FOUND', message: 'x' }, 404);
+    const result = await ctx.service.cancel(29, 3051, 'prueba', 'ana');
+    expect(result.item.state).toEqual({ state: 'AVAILABLE' });
+  });
+
+  it('409 ya generado: no se cancela y queda Generado con su archivo', async () => {
+    const ctx = await sent();
+    cancelAnswer(
+      ctx,
+      { outcome: 'GENERATED', flatFile: '02_Parametros_x.txt', message: 'm' },
+      409,
+    );
+    const result = await ctx.service.cancel(29, 3051, 'prueba', 'ana');
+    expect(result.item.state).toEqual({
+      state: 'GENERATED',
+      apiRecordId: 21,
+      flatFile: '02_Parametros_x.txt',
+    });
+    expect(
+      ctx.rows.some(
+        (row) => row.outcome === SiesaRegistrationOutcome.CANCELLED,
+      ),
+    ).toBe(false);
+  });
+
+  it('sin respuesta: no cambia nada y sigue pendiente', async () => {
+    const ctx = await sent();
+    ctx.client.cancelRecord.mockResolvedValueOnce({
+      outcome: { outcome: 'UNKNOWN', reason: 'TIMEOUT', message: 'm' },
+      raw: { kind: 'network', reason: 'TIMEOUT', message: 'm' },
+    });
+    const result = await ctx.service.cancel(29, 3051, 'prueba', 'ana');
+    expect(result.item.state).toEqual({ state: 'PENDING', apiRecordId: 21 });
+    expect(result.item.canCancel).toBe(true);
+  });
+
+  it('sin envío pendiente: 409 sin llamar a la API', async () => {
+    const ctx = setup([design(29, [element(3051, 'REF-A')])]);
+    await ctx.general(3051, SiesaRegistrationOutcome.REGISTERED);
+    await expect(
+      ctx.service.cancel(29, 3051, 'prueba', 'ana'),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(ctx.client.cancelRecord).not.toHaveBeenCalled();
+  });
+
+  it('General cancelado: el plano vuelve a pedir que se matricule primero el General', async () => {
+    const ctx = setup([design(29, [element(3051, 'REF-A')])]);
+    await ctx.general(3051, SiesaRegistrationOutcome.CANCELLED);
+    const [item] = await ctx.service.preview(29, 'prueba');
+    expect(item.state).toMatchObject({
+      state: 'BLOCKED',
+      reason: 'NO_GENERAL',
     });
   });
 });

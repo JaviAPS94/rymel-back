@@ -147,4 +147,16 @@ describe('SiesaPlansClient', () => {
       'https://siesa.example/api/producto-terminado/general/15',
     );
   });
+
+  it('cancela un registro con DELETE en la ruta del plano y su id (guía v1.2, 6.7)', async () => {
+    request.mockReturnValue(of({ status: 204, data: '', headers: {} }));
+
+    await expect(
+      client.cancelRecord('/api/producto-terminado/criterios', 9),
+    ).resolves.toMatchObject({ outcome: { outcome: 'CANCELLED' } });
+    expect(request.mock.calls[0][0]).toMatchObject({
+      method: 'DELETE',
+      url: 'https://siesa.example/api/producto-terminado/criterios/9',
+    });
+  });
 });

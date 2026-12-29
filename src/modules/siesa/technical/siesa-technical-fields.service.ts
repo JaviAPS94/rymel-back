@@ -29,6 +29,7 @@ export interface TechnicalFieldOutput {
   source: TechnicalFieldSource;
   fieldKey: string | null;
   fixedValue: string | null;
+  provisional: boolean;
 }
 
 /**
@@ -122,6 +123,7 @@ const toOutput = (row: SiesaTechnicalField): TechnicalFieldOutput => ({
   source: row.source,
   fieldKey: row.fieldKey,
   fixedValue: row.fixedValue,
+  provisional: row.provisional,
 });
 
 const badRequest = (problems: TechnicalFieldProblem[]) =>

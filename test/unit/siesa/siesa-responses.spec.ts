@@ -1,5 +1,6 @@
 import {
   SiesaRawResponse,
+  interpretCancel,
   interpretConsecutive,
   interpretRecord,
   interpretRegister,
@@ -481,5 +482,60 @@ describe('Textos reales de la guía v1.1 (prueba del 2026-12-28)', () => {
       }),
     );
     expect(outcome.outcome).toBe('REJECTED');
+  });
+});
+
+describe('interpretCancel (guía v1.2, 6.7 y 10.8)', () => {
+  const res = (status: number, body?: unknown) =>
+    ({ kind: 'response', status, body }) as const;
+
+  it('204: cancelado', () => {
+    expect(interpretCancel(res(204))).toEqual({ outcome: 'CANCELLED' });
+  });
+
+  it('404: la API ya no lo tiene', () => {
+    expect(interpretCancel(res(404)).outcome).toBe('NOT_FOUND');
+  });
+
+  it('409 del General con otros planos pendientes (texto real de la guía 10.8)', () => {
+    const detail =
+      "El plano General (id 12) se cancela de último: la referencia 'REF-1' todavía tiene pendientes Parámetros (id 9). Cancélelos primero.";
+    expect(
+      interpretCancel(
+        res(409, {
+          title: 'Conflicto con un plano ya registrado',
+          status: 409,
+          detail,
+        }),
+      ),
+    ).toEqual({ outcome: 'PENDING_PLANS', message: detail });
+  });
+
+  it('409 ya generado: trae el archivo', () => {
+    expect(
+      interpretCancel(
+        res(409, {
+          detail:
+            'El registro ya se generó en el archivo 04_DescTecnicas_20261229_101500.txt y no se puede cancelar.',
+        }),
+      ),
+    ).toMatchObject({
+      outcome: 'GENERATED',
+      flatFile: '04_DescTecnicas_20261229_101500.txt',
+    });
+  });
+
+  it('una referencia con «generado» entre comillas no cambia la lectura', () => {
+    expect(
+      interpretCancel(res(409, { detail: "Conflicto con 'REF-generado'." }))
+        .outcome,
+    ).toBe('CONFLICT');
+  });
+
+  it('sin respuesta o 5xx: no se sabe', () => {
+    expect(
+      interpretCancel({ kind: 'network', reason: 'TIMEOUT', message: 'm' }),
+    ).toEqual({ outcome: 'UNKNOWN', reason: 'TIMEOUT', message: 'm' });
+    expect(interpretCancel(res(500)).outcome).toBe('UNKNOWN');
   });
 });
