@@ -10,10 +10,10 @@ import {
 } from './siesa-responses';
 
 export type GeneralField = keyof GeneralFinishedGoodPayload;
-/** `API`: no se envía y la API pone su valor (guía v1.1, sección 7). */
+/** `API`: no se envía y la API pone su valor (guía v1.2, sección 7). */
 export type FieldOrigin = 'NORMA' | 'DISEÑO' | 'TIPO' | 'API';
 
-/** Lo que pone la API cuando el tipo no tiene unidad de inventario (guía v1.1, 4 y 7). */
+/** Lo que pone la API cuando el tipo no tiene unidad de inventario (guía v1.2, 4 y 7). */
 export const API_DEFAULT_UNIT = 'UND';
 
 export interface GeneralFieldPreview {
@@ -91,7 +91,7 @@ export const generalFields = (source: GeneralSource): GeneralFieldPreview[] => {
     origin: FieldOrigin;
     missing: string;
   };
-  /** Opcional (guía v1.1): con dato en el tipo se envía; si no, la API pone `apiValue`. */
+  /** Opcional (guía v1.2): con dato en el tipo se envía; si no, la API pone `apiValue`. */
   const optional = (
     field: GeneralField,
     value: string | null,
@@ -128,7 +128,7 @@ export const generalFields = (source: GeneralSource): GeneralFieldPreview[] => {
       origin: 'TIPO',
       missing: fromType('tipo de inventario'),
     },
-    // Guía v1.1: opcionales. Si el tipo los tiene, se envían (la API respeta
+    // Guía v1.2: opcionales. Si el tipo los tiene, se envían (la API respeta
     // lo enviado); si no, no se envían y la API pone su valor.
     optional('unidadInventario', source.siesaInventoryUnit, API_DEFAULT_UNIT),
     // La API pone la unidad de inventario (guía 6.1).

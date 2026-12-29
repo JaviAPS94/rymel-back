@@ -15,6 +15,14 @@ export class ReplaceTechnicalFieldsDto {
         fixedValue: 'VEGETAL',
       },
       {
+        name: 'Familia',
+        siesaField: 'Familia',
+        required: true,
+        source: 'FIXED',
+        fixedValue: '9.24',
+        provisional: true,
+      },
+      {
         name: 'Fases',
         siesaField: 'Fases',
         required: true,

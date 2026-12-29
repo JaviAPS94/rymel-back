@@ -28,7 +28,7 @@ export enum TechnicalFieldSource {
   FIXED = 'FIXED',
 }
 
-/** Campo de la descripción técnica de Siesa de un tipo (guía v1.1, 6.4 y 9.5). */
+/** Campo de la descripción técnica de Siesa de un tipo (guía v1.2, 6.4 y 9.5). */
 @Entity('siesa_technical_field')
 export class SiesaTechnicalField {
   @PrimaryGeneratedColumn()
@@ -65,6 +65,14 @@ export class SiesaTechnicalField {
   /** Valor, para `FIXED`. */
   @Column('nvarchar', { name: 'fixed_value', length: 60, nullable: true })
   fixedValue: string | null;
+
+  /**
+   * Valor fijo provisional: se tomó de la guía mientras se define de dónde
+   * sale el dato (change `siesa-guia-v1-2`). Solo aplica a `FIXED`. La
+   * vista previa lo marca y lo advierte antes de matricular.
+   */
+  @Column({ type: 'bit', default: false })
+  provisional: boolean;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;

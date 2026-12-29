@@ -4,7 +4,7 @@
  */
 
 /**
- * Lo que la API pone sola y por eso ya no se envía (guía v1.1, secciones 4 y
+ * Lo que la API pone sola y por eso ya no se envía (guía v1.2, secciones 4 y
  * 7; change `siesa-guia-v1-1`): la unidad de venta de Parámetros y el código
  * de la descripción técnica. Se muestran en la vista previa como «Lo pone la API».
  */

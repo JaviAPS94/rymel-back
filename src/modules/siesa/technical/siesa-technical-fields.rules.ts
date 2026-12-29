@@ -25,6 +25,8 @@ export interface TechnicalFieldInput {
   source: TechnicalFieldSource;
   fieldKey: string | null;
   fixedValue: string | null;
+  /** Solo con `FIXED`; en otro origen se guarda en falso. */
+  provisional: boolean;
 }
 
 export interface TechnicalFieldProblem {
@@ -118,6 +120,12 @@ export const validateTechnicalFields = (
         problems.push({ path: at('fixedValue'), message: valueProblem });
     }
 
+    if (raw.provisional !== undefined && typeof raw.provisional !== 'boolean')
+      problems.push({
+        path: at('provisional'),
+        message: 'Provisional debe ser verdadero o falso',
+      });
+
     if (problems.length === before)
       fields.push({
         name: name!,
@@ -126,6 +134,8 @@ export const validateTechnicalFields = (
         source,
         fieldKey,
         fixedValue,
+        provisional:
+          source === TechnicalFieldSource.FIXED && raw.provisional === true,
       });
   });
   return { fields, problems };
