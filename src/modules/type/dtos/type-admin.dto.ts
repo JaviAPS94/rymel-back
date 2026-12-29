@@ -70,6 +70,66 @@ export class CreateTypeDto {
     message: siesaCodeLengthMessage('siesaSerialConfig'),
   })
   siesaSerialConfig?: string | null;
+
+  @ApiProperty({ example: 'UND', required: false, nullable: true })
+  @IsOptional()
+  @Transform(({ value }) => emptyToNull(value))
+  @IsString()
+  @Matches(SIESA_CODE_PATTERN, {
+    message: siesaCodeMessage('siesaOrderUnit'),
+  })
+  @MaxLength(SIESA_CODES.siesaOrderUnit.maxLength, {
+    message: siesaCodeLengthMessage('siesaOrderUnit'),
+  })
+  siesaOrderUnit?: string | null;
+
+  @ApiProperty({ example: '0001', required: false, nullable: true })
+  @IsOptional()
+  @Transform(({ value }) => emptyToNull(value))
+  @IsString()
+  @Matches(SIESA_CODE_PATTERN, {
+    message: siesaCodeMessage('siesaTaxGroup'),
+  })
+  @MaxLength(SIESA_CODES.siesaTaxGroup.maxLength, {
+    message: siesaCodeLengthMessage('siesaTaxGroup'),
+  })
+  siesaTaxGroup?: string | null;
+
+  @ApiProperty({ example: 'RCAL', required: false, nullable: true })
+  @IsOptional()
+  @Transform(({ value }) => emptyToNull(value))
+  @IsString()
+  @Matches(SIESA_CODE_PATTERN, {
+    message: siesaCodeMessage('siesaWarehouse'),
+  })
+  @MaxLength(SIESA_CODES.siesaWarehouse.maxLength, {
+    message: siesaCodeLengthMessage('siesaWarehouse'),
+  })
+  siesaWarehouse?: string | null;
+
+  @ApiProperty({ example: 'UND', required: false, nullable: true })
+  @IsOptional()
+  @Transform(({ value }) => emptyToNull(value))
+  @IsString()
+  @Matches(SIESA_CODE_PATTERN, {
+    message: siesaCodeMessage('siesaSalesUnit'),
+  })
+  @MaxLength(SIESA_CODES.siesaSalesUnit.maxLength, {
+    message: siesaCodeLengthMessage('siesaSalesUnit'),
+  })
+  siesaSalesUnit?: string | null;
+
+  @ApiProperty({ example: 'CV', required: false, nullable: true })
+  @IsOptional()
+  @Transform(({ value }) => emptyToNull(value))
+  @IsString()
+  @Matches(SIESA_CODE_PATTERN, {
+    message: siesaCodeMessage('siesaDescriptionCode'),
+  })
+  @MaxLength(SIESA_CODES.siesaDescriptionCode.maxLength, {
+    message: siesaCodeLengthMessage('siesaDescriptionCode'),
+  })
+  siesaDescriptionCode?: string | null;
 }
 
 export class UpdateTypeDto extends PartialType(CreateTypeDto) {}
@@ -92,6 +152,21 @@ export class TypeAdminOutputDto {
 
   @ApiProperty({ example: '1', nullable: true })
   siesaSerialConfig: string | null;
+
+  @ApiProperty({ example: 'UND', nullable: true })
+  siesaOrderUnit: string | null;
+
+  @ApiProperty({ example: '0001', nullable: true })
+  siesaTaxGroup: string | null;
+
+  @ApiProperty({ example: 'RCAL', nullable: true })
+  siesaWarehouse: string | null;
+
+  @ApiProperty({ example: 'UND', nullable: true })
+  siesaSalesUnit: string | null;
+
+  @ApiProperty({ example: 'CV', nullable: true })
+  siesaDescriptionCode: string | null;
 
   @ApiProperty({ example: 28, description: 'Subtipos activos del tipo' })
   subTypeCount: number;

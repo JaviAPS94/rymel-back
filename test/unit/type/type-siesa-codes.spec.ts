@@ -37,6 +37,21 @@ describe('Códigos de Siesa del tipo', () => {
       expect(dto.siesaInventoryType).toBe('INV1430');
     });
 
+    it('acepta los valores fijos de los planos (bodega, unidades, grupo y código)', async () => {
+      const body = {
+        siesaOrderUnit: 'UND',
+        siesaTaxGroup: '0001',
+        siesaWarehouse: ' RCAL ',
+        siesaSalesUnit: '',
+        siesaDescriptionCode: 'CV',
+      };
+      expect(await errorsOf(UpdateTypeDto, body)).toEqual({});
+      const dto = plainToInstance(UpdateTypeDto, body);
+      expect(dto.siesaWarehouse).toBe('RCAL');
+      expect(dto.siesaTaxGroup).toBe('0001');
+      expect(dto.siesaSalesUnit).toBeNull();
+    });
+
     it('conserva minúsculas y ceros a la izquierda (no los normaliza)', async () => {
       const dto = plainToInstance(UpdateTypeDto, {
         siesaInventoryUnit: 'Jueg',
@@ -54,6 +69,12 @@ describe('Códigos de Siesa del tipo', () => {
       ['siesaInventoryType', 'INV14300000000X', 'máximo 14 caracteres'],
       ['siesaInventoryUnit', 'UNIDA', 'máximo 4 caracteres'],
       ['siesaSerialConfig', '12345678901', 'máximo 10 caracteres'],
+      ['siesaOrderUnit', 'UNIDA', 'Unidad de orden: máximo 4 caracteres'],
+      ['siesaTaxGroup', '00480', 'Grupo impositivo: máximo 4 caracteres'],
+      ['siesaWarehouse', 'RCAL01', 'Bodega de asignación: máximo 5 caracteres'],
+      ['siesaWarehouse', 'R CAL', 'solo letras sin tilde y números'],
+      ['siesaSalesUnit', 'UNIDA', 'Unidad de venta: máximo 4 caracteres'],
+      ['siesaDescriptionCode', 'CV-1', 'solo letras sin tilde y números'],
     ])('rechaza %s = %p (%s)', async (key, value, message) => {
       const errors = await errorsOf(UpdateTypeDto, { [key]: value });
       expect(errors[key].join(' ')).toContain(message);

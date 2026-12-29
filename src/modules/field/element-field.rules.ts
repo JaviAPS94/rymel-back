@@ -10,8 +10,16 @@
  * solo se garantiza que lo guardado tenga sentido.
  */
 
-export const ELEMENT_FIELD_TYPES = ['number', 'string'] as const;
+export const ELEMENT_FIELD_TYPES = ['number', 'string', 'select'] as const;
 export type ElementFieldType = (typeof ELEMENT_FIELD_TYPES)[number];
+
+/**
+ * Tipo del valor que guarda un campo de selección (change `element-field-select`).
+ * El elemento lo guarda con este tipo, así la referencia SAP, la hoja de
+ * cálculo y las plantillas lo tratan igual que a un número o un texto.
+ */
+export const SELECT_VALUE_TYPES = ['number', 'string'] as const;
+export type SelectValueType = (typeof SELECT_VALUE_TYPES)[number];
 
 /** La agrega el cliente a todo elemento (`ElementForm.tsx`). */
 export const RESERVED_FIELD_KEYS = ['specification'];
@@ -23,6 +31,15 @@ export const DECIMALS_MAX = 10;
 export const LENGTH_MAX = 255;
 export const PATTERN_MAX = 200;
 export const GROUP_MAX = 50;
+export const OPTIONS_MAX = 50;
+export const OPTION_LABEL_MAX = 100;
+export const OPTION_VALUE_MAX = 50;
+
+/** Una opción: lo que ve el usuario y lo que se guarda (y va a la referencia SAP). */
+export interface SelectOption {
+  label: string;
+  value: string;
+}
 
 export interface NumberValidations {
   positives?: boolean;
@@ -48,6 +65,9 @@ export interface ElementFieldDefinition {
   sapReference: boolean;
   descriptionInfo?: string;
   validations?: NumberValidations | StringValidations;
+  /** Solo en `select`. */
+  valueType?: SelectValueType;
+  options?: SelectOption[];
 }
 
 /** Un problema, con la ruta del atributo: `fields[2].validations.range`. */
@@ -64,6 +84,8 @@ const FIELD_ATTRIBUTES = [
   'sapReference',
   'descriptionInfo',
   'validations',
+  'valueType',
+  'options',
 ];
 const NUMBER_VALIDATIONS = [
   'positives',
@@ -321,6 +343,82 @@ const checkStringValidations = (
   return out;
 };
 
+const NUMBER_TEXT = /^-?\d+(\.\d+)?$/;
+
+/** Opciones de un campo de selección, normalizadas; anota los problemas. */
+const checkOptions = (
+  raw: unknown,
+  valueType: SelectValueType | undefined,
+  path: string,
+  problems: FieldProblem[],
+): SelectOption[] => {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > OPTIONS_MAX) {
+    problems.push({
+      path,
+      message: `Un campo de selección necesita de 1 a ${OPTIONS_MAX} opciones`,
+    });
+    return [];
+  }
+  const out: SelectOption[] = [];
+  const values = new Map<string, number>();
+  const labels = new Map<string, number>();
+  raw.forEach((option, index) => {
+    const at = `${path}[${index}]`;
+    if (!isObject(option)) {
+      problems.push({
+        path: at,
+        message: 'Cada opción necesita etiqueta y valor',
+      });
+      return;
+    }
+    const label = typeof option.label === 'string' ? option.label.trim() : '';
+    const value =
+      typeof option.value === 'string'
+        ? option.value.trim()
+        : isFiniteNumber(option.value)
+          ? String(option.value)
+          : '';
+    let ok = true;
+    if (!label || label.length > OPTION_LABEL_MAX) {
+      problems.push({
+        path: `${at}.label`,
+        message: `La etiqueta es obligatoria, de hasta ${OPTION_LABEL_MAX} caracteres`,
+      });
+      ok = false;
+    } else if (labels.has(label.toLowerCase())) {
+      problems.push({
+        path: `${at}.label`,
+        message: `«${label}» ya es la opción ${labels.get(label.toLowerCase())! + 1}`,
+      });
+      ok = false;
+    }
+    if (!value || value.length > OPTION_VALUE_MAX) {
+      problems.push({
+        path: `${at}.value`,
+        message: `El valor es obligatorio, de hasta ${OPTION_VALUE_MAX} caracteres`,
+      });
+      ok = false;
+    } else if (valueType === 'number' && !NUMBER_TEXT.test(value)) {
+      problems.push({
+        path: `${at}.value`,
+        message: `«${value}» no es un número`,
+      });
+      ok = false;
+    } else if (values.has(value)) {
+      problems.push({
+        path: `${at}.value`,
+        message: `El valor «${value}» ya es de la opción ${values.get(value)! + 1}`,
+      });
+      ok = false;
+    }
+    if (label)
+      labels.set(label.toLowerCase(), labels.get(label.toLowerCase()) ?? index);
+    if (value) values.set(value, values.get(value) ?? index);
+    if (ok) out.push({ label, value });
+  });
+  return out;
+};
+
 const checkField = (
   raw: unknown,
   index: number,
@@ -370,7 +468,29 @@ const checkField = (
   if (!ELEMENT_FIELD_TYPES.includes(type)) {
     problems.push({
       path: at('type'),
-      message: 'El tipo debe ser número o texto',
+      message: 'El tipo debe ser número, texto o selección',
+    });
+  }
+
+  let valueType: SelectValueType | undefined;
+  let options: SelectOption[] = [];
+  if (type === 'select') {
+    valueType = raw.valueType as SelectValueType;
+    if (!SELECT_VALUE_TYPES.includes(valueType)) {
+      problems.push({
+        path: at('valueType'),
+        message: 'Elige si el valor de las opciones es número o texto',
+      });
+      valueType = undefined;
+    }
+    options = checkOptions(raw.options, valueType, at('options'), problems);
+  } else if (
+    (raw.options !== undefined && raw.options !== null) ||
+    (raw.valueType !== undefined && raw.valueType !== null)
+  ) {
+    problems.push({
+      path: at('options'),
+      message: 'Solo un campo de selección lleva opciones',
     });
   }
 
@@ -407,6 +527,14 @@ const checkField = (
         path: vpath,
         message: 'Las validaciones deben ser un objeto',
       });
+    } else if (type === 'select') {
+      if (Object.keys(raw.validations).length) {
+        problems.push({
+          path: vpath,
+          message:
+            'Un campo de selección no lleva validaciones: sus opciones son los valores permitidos',
+        });
+      }
     } else if (ELEMENT_FIELD_TYPES.includes(type)) {
       const allowed =
         type === 'number' ? NUMBER_VALIDATIONS : STRING_VALIDATIONS;
@@ -427,7 +555,26 @@ const checkField = (
   }
 
   let value: number | string | undefined;
-  if (raw.value !== undefined && raw.value !== null && raw.value !== '') {
+  if (
+    type === 'select' &&
+    raw.value !== undefined &&
+    raw.value !== null &&
+    raw.value !== ''
+  ) {
+    const chosen = String(raw.value).trim();
+    if (!options.some((option) => option.value === chosen)) {
+      problems.push({
+        path: at('value'),
+        message: `El valor por defecto «${chosen}» no es una de las opciones`,
+      });
+    } else {
+      value = chosen;
+    }
+  } else if (
+    raw.value !== undefined &&
+    raw.value !== null &&
+    raw.value !== ''
+  ) {
     if (type === 'number' && !isFiniteNumber(raw.value)) {
       problems.push({
         path: at('value'),
@@ -473,6 +620,7 @@ const checkField = (
     sapReference: raw.sapReference === true,
     ...(descriptionInfo === undefined ? {} : { descriptionInfo }),
     ...(Object.keys(validations).length ? { validations } : {}),
+    ...(type === 'select' ? { valueType, options } : {}),
   };
 };
 
@@ -523,6 +671,8 @@ export const toFieldBase = (
         sapReference,
         validations,
         descriptionInfo,
+        valueType,
+        options,
       }) => [
         key,
         {
@@ -532,6 +682,7 @@ export const toFieldBase = (
           sapReference,
           ...(validations ? { validations } : {}),
           ...(descriptionInfo === undefined ? {} : { descriptionInfo }),
+          ...(options ? { valueType, options } : {}),
         },
       ],
     ),

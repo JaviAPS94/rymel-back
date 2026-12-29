@@ -33,6 +33,11 @@ const toAdminOutput = (
   siesaInventoryType: type.siesaInventoryType ?? null,
   siesaInventoryUnit: type.siesaInventoryUnit ?? null,
   siesaSerialConfig: type.siesaSerialConfig ?? null,
+  siesaOrderUnit: type.siesaOrderUnit ?? null,
+  siesaTaxGroup: type.siesaTaxGroup ?? null,
+  siesaWarehouse: type.siesaWarehouse ?? null,
+  siesaSalesUnit: type.siesaSalesUnit ?? null,
+  siesaDescriptionCode: type.siesaDescriptionCode ?? null,
   subTypeCount,
   deletedAt: type.deletedAt ?? null,
 });

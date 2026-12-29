@@ -1,5 +1,5 @@
 /**
- * Interpretación de las respuestas de la API de planos Siesa (guía v1.0,
+ * Interpretación de las respuestas de la API de planos Siesa (guía v1.1,
  * secciones 6.5, 6.6, 8, 8.1 y 8.2). Funciones puras: reciben la respuesta
  * cruda del cliente y devuelven lo que significa para Rymel.
  *
@@ -35,14 +35,19 @@ interface ProblemDetails {
   errors?: Record<string, string[]> | null;
 }
 
-/** Datos del plano General de producto terminado (guía 6.1 y 10.1). */
+/**
+ * Datos del plano General de producto terminado (guía v1.1, 6.1 y 10.1).
+ * `unidadInventario` es opcional desde la v1.1: si no se envía, la API pone UND.
+ */
 export interface GeneralFinishedGoodPayload {
   referencia: string;
   descripcion: string;
   descripcionCorta: string;
   tipoInventario: string;
-  unidadInventario: string;
+  unidadInventario?: string;
+  unidadOrden?: string;
   configSerial: string;
+  grupoImpositivo?: string;
 }
 
 /** Cómo llama Rymel a cada campo del General, para mostrar los errores de la API. */
@@ -55,7 +60,9 @@ export const GENERAL_FIELD_LABELS: Record<
   descripcionCorta: 'Descripción corta (código de diseño)',
   tipoInventario: 'Tipo de inventario',
   unidadInventario: 'Unidad de inventario',
+  unidadOrden: 'Unidad de orden',
   configSerial: 'Configuración de serial',
+  grupoImpositivo: 'Grupo impositivo',
 };
 
 // ---------------------------------------------------------------- consecutivo

@@ -14,6 +14,8 @@ const source = (overrides: Partial<GeneralSource> = {}): GeneralSource => ({
   siesaInventoryType: 'INV1430',
   siesaInventoryUnit: 'UND',
   siesaSerialConfig: '1',
+  siesaOrderUnit: null,
+  siesaTaxGroup: null,
   ...overrides,
 });
 const problemOf = (overrides: Partial<GeneralSource>, field: string) =>
@@ -40,8 +42,65 @@ describe('General de producto terminado', () => {
       ['descripcionCorta', 'DISEÑO'],
       ['tipoInventario', 'TIPO'],
       ['unidadInventario', 'TIPO'],
+      ['unidadOrden', 'API'],
       ['configSerial', 'TIPO'],
+      ['grupoImpositivo', 'API'],
     ]);
+  });
+
+  it('valores fijos opcionales del tipo: vacíos los pone la API; con dato se envían', () => {
+    const empty = generalFields(source());
+    expect(empty.find((row) => row.field === 'unidadOrden')).toMatchObject({
+      value: 'UND',
+      origin: 'API',
+      problem: null,
+    });
+    expect(empty.find((row) => row.field === 'grupoImpositivo')).toMatchObject({
+      value: '0001',
+      origin: 'API',
+      problem: null,
+    });
+
+    const set = generalFields(
+      source({ siesaOrderUnit: 'KG', siesaTaxGroup: '0048' }),
+    );
+    expect(generalPayload(set)).toMatchObject({
+      unidadOrden: 'KG',
+      grupoImpositivo: '0048',
+    });
+    expect(
+      generalFields(source({ siesaTaxGroup: '00480' })).find(
+        (row) => row.field === 'grupoImpositivo',
+      )?.problem,
+    ).toBe('Tiene 5 caracteres y Siesa admite 4');
+  });
+
+  it('sin unidad de orden, la vista previa muestra la unidad de inventario del tipo', () => {
+    expect(
+      generalFields(source({ siesaInventoryUnit: 'KG' })).find(
+        (row) => row.field === 'unidadOrden',
+      )?.value,
+    ).toBe('KG');
+  });
+
+  it('guía v1.1: tipo sin unidad de inventario, no bloquea y no se envía (la API pone UND)', () => {
+    const fields = generalFields(source({ siesaInventoryUnit: '  ' }));
+    expect(
+      fields.find((row) => row.field === 'unidadInventario'),
+    ).toMatchObject({ value: 'UND', origin: 'API', problem: null });
+    expect(generalPayload(fields)).toEqual({
+      referencia: '1-25-220-120-CV-CT-NTCA-CO-ST',
+      descripcion: 'TRAFO 1F 25KVA 220/120 CT ST',
+      descripcionCorta: '1DAA2612-CO CV',
+      tipoInventario: 'INV1430',
+      configSerial: '1',
+    });
+  });
+
+  it('guía v1.1: si el tipo tiene unidad de inventario, se envía la del tipo', () => {
+    expect(
+      generalPayload(generalFields(source({ siesaInventoryUnit: 'KIT' }))),
+    ).toMatchObject({ unidadInventario: 'KIT' });
   });
 
   it('tipo sin tipo de inventario: dice dónde configurarlo y no arma el General', () => {

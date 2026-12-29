@@ -3,13 +3,18 @@
  * elemento y su diseño (spec `siesa-item-registration`: «Datos», «Límites» y
  * «Lo que falta»; design D7). Funciones puras.
  */
+import { API_TAX_GROUP } from './siesa-constants';
 import {
   GENERAL_FIELD_LABELS,
   GeneralFinishedGoodPayload,
 } from './siesa-responses';
 
 export type GeneralField = keyof GeneralFinishedGoodPayload;
-export type FieldOrigin = 'NORMA' | 'DISEÑO' | 'TIPO';
+/** `API`: no se envía y la API pone su valor (guía v1.1, sección 7). */
+export type FieldOrigin = 'NORMA' | 'DISEÑO' | 'TIPO' | 'API';
+
+/** Lo que pone la API cuando el tipo no tiene unidad de inventario (guía v1.1, 4 y 7). */
+export const API_DEFAULT_UNIT = 'UND';
 
 export interface GeneralFieldPreview {
   field: GeneralField;
@@ -29,6 +34,8 @@ export interface GeneralSource {
   siesaInventoryType: string | null;
   siesaInventoryUnit: string | null;
   siesaSerialConfig: string | null;
+  siesaOrderUnit: string | null;
+  siesaTaxGroup: string | null;
 }
 
 export const GENERAL_MAX_LENGTH: Record<GeneralField, number> = {
@@ -37,7 +44,9 @@ export const GENERAL_MAX_LENGTH: Record<GeneralField, number> = {
   descripcionCorta: 20,
   tipoInventario: 14,
   unidadInventario: 4,
+  unidadOrden: 4,
   configSerial: 10,
+  grupoImpositivo: 4,
 };
 
 /** Códigos de diseño anteriores a las reglas de código (D7): no son un indicativo real. */
@@ -76,12 +85,24 @@ export const generalFields = (source: GeneralSource): GeneralFieldPreview[] => {
   const fromType = (label: string) =>
     `Configura el ${label.toLowerCase()} del tipo ${typeName} en el admin`;
 
-  const rows: {
+  type Row = {
     field: GeneralField;
     value: string | null;
     origin: FieldOrigin;
     missing: string;
-  }[] = [
+  };
+  /** Opcional (guía v1.1): con dato en el tipo se envía; si no, la API pone `apiValue`. */
+  const optional = (
+    field: GeneralField,
+    value: string | null,
+    apiValue: string,
+  ): Row =>
+    clean(value)
+      ? { field, value: clean(value), origin: 'TIPO', missing: '' }
+      : { field, value: apiValue, origin: 'API', missing: '' };
+  const inventoryUnit = clean(source.siesaInventoryUnit) ?? API_DEFAULT_UNIT;
+
+  const rows: Row[] = [
     {
       field: 'referencia',
       value: clean(source.reference),
@@ -107,18 +128,18 @@ export const generalFields = (source: GeneralSource): GeneralFieldPreview[] => {
       origin: 'TIPO',
       missing: fromType('tipo de inventario'),
     },
-    {
-      field: 'unidadInventario',
-      value: clean(source.siesaInventoryUnit),
-      origin: 'TIPO',
-      missing: fromType('unidad de inventario'),
-    },
+    // Guía v1.1: opcionales. Si el tipo los tiene, se envían (la API respeta
+    // lo enviado); si no, no se envían y la API pone su valor.
+    optional('unidadInventario', source.siesaInventoryUnit, API_DEFAULT_UNIT),
+    // La API pone la unidad de inventario (guía 6.1).
+    optional('unidadOrden', source.siesaOrderUnit, inventoryUnit),
     {
       field: 'configSerial',
       value: clean(source.siesaSerialConfig),
       origin: 'TIPO',
       missing: fromType('configuración de serial'),
     },
+    optional('grupoImpositivo', source.siesaTaxGroup, API_TAX_GROUP),
   ];
 
   return rows.map(({ field, value, origin, missing }) => {
@@ -147,12 +168,17 @@ export const generalFields = (source: GeneralSource): GeneralFieldPreview[] => {
   });
 };
 
-/** El General listo para enviar, o `null` si algún campo tiene un problema. */
+/**
+ * El General listo para enviar, o `null` si algún campo tiene un problema.
+ * Los campos que pone la API (`origin: 'API'`) no se envían.
+ */
 export const generalPayload = (
   fields: GeneralFieldPreview[],
 ): GeneralFinishedGoodPayload | null => {
   if (fields.some((field) => field.problem || !field.value)) return null;
   return Object.fromEntries(
-    fields.map((field) => [field.field, field.value]),
+    fields
+      .filter((field) => field.origin !== 'API')
+      .map((field) => [field.field, field.value]),
   ) as unknown as GeneralFinishedGoodPayload;
 };

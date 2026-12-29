@@ -249,6 +249,8 @@ export class SiesaGeneralService {
       siesaInventoryType: type?.siesaInventoryType ?? null,
       siesaInventoryUnit: type?.siesaInventoryUnit ?? null,
       siesaSerialConfig: type?.siesaSerialConfig ?? null,
+      siesaOrderUnit: type?.siesaOrderUnit ?? null,
+      siesaTaxGroup: type?.siesaTaxGroup ?? null,
     };
   }
 

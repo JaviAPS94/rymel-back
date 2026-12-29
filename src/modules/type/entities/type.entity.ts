@@ -42,6 +42,41 @@ export class Type {
   })
   siesaSerialConfig: string | null;
 
+  @Column('nvarchar', {
+    name: 'siesa_order_unit',
+    length: 4,
+    nullable: true,
+  })
+  siesaOrderUnit: string | null;
+
+  @Column('nvarchar', {
+    name: 'siesa_tax_group',
+    length: 4,
+    nullable: true,
+  })
+  siesaTaxGroup: string | null;
+
+  @Column('nvarchar', {
+    name: 'siesa_warehouse',
+    length: 5,
+    nullable: true,
+  })
+  siesaWarehouse: string | null;
+
+  @Column('nvarchar', {
+    name: 'siesa_sales_unit',
+    length: 4,
+    nullable: true,
+  })
+  siesaSalesUnit: string | null;
+
+  @Column('nvarchar', {
+    name: 'siesa_description_code',
+    length: 10,
+    nullable: true,
+  })
+  siesaDescriptionCode: string | null;
+
   @OneToMany(() => SubType, (subType) => subType.type)
   subTypes: SubType[];
 

@@ -366,7 +366,14 @@ describe('SiesaPlanService con Parámetros', () => {
     const service = new SiesaPlanService(
       {
         findOne: jest.fn(async () =>
-          design(29, [element(3051, '1-25-220-120-CV-CT-NTCA-CO-ST')]),
+          design(29, [
+            {
+              ...element(3051, '1-25-220-120-CV-CT-NTCA-CO-ST'),
+              subType: {
+                type: { name: 'Transformador', siesaWarehouse: 'RCAL' },
+              },
+            },
+          ]),
         ),
       } as unknown as Repository<Design>,
       {
@@ -395,7 +402,6 @@ describe('SiesaPlanService con Parámetros', () => {
       '/api/producto-terminado/parametros',
       {
         referencia: '1-25-220-120-CV-CT-NTCA-CO-ST',
-        unidadVenta: 'UND',
         bodegaAsignacion: 'RCAL',
       },
       expect.objectContaining({ bodegaAsignacion: 'Bodega de asignación' }),

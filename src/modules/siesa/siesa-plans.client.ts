@@ -20,7 +20,7 @@ export const QUERY_TIMEOUT_MS = 8_000;
 const GENERAL_FINISHED_GOOD = '/api/producto-terminado/general';
 
 /**
- * Cliente de la API de planos Siesa (guía de integración v1.0).
+ * Cliente de la API de planos Siesa (guía de integración v1.1, 14/12/2026).
  *
  * Solo transporta y delega el significado en `siesa-responses.ts`. Nunca lanza
  * por una respuesta HTTP: un 400 o un 409 son respuestas válidas que hay que

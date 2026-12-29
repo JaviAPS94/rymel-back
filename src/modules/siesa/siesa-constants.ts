@@ -1,25 +1,21 @@
 /**
- * Valores fijos de los planos mientras no se configuran desde el admin
- * (change `siesa-item-plans`, D7). Están en un solo lugar a propósito.
+ * Valores que pone la API de planos cuando no se envían. Los que el tipo
+ * puede fijar se configuran en el admin (change `siesa-fixed-values`).
  */
-
-/** Parámetros (guía 10.4): unidad de venta del producto terminado. */
-export const PARAMETERS_SALES_UNIT = 'UND';
-/** Parámetros (guía 10.4, catálogo 9.3): bodega de asignación de planta distribución. */
-export const PARAMETERS_WAREHOUSE = 'RCAL';
 
 /**
- * Descripciones técnicas (guía 10.6): obligatorios que Rymel todavía no tiene.
- * Van con los valores del ejemplo de la guía y se muestran como provisionales
- * hasta definir de dónde salen (change `siesa-item-plans`, D9).
+ * Lo que la API pone sola y por eso ya no se envía (guía v1.1, secciones 4 y
+ * 7; change `siesa-guia-v1-1`): la unidad de venta de Parámetros y el código
+ * de la descripción técnica. Se muestran en la vista previa como «Lo pone la API».
  */
-export const TECHNICAL_PROVISIONAL_VALUES = {
-  'Liquido aislante': 'VEGETAL',
-  Familia: '9.24',
-  'Descripción Familia': '3-(150-400]-15-PS',
-  'Unid/Equivalente': '3',
-  Derivaciones: '0, ± 2,5%, ± 5%',
-} as const;
+export const API_SALES_UNIT = 'UND';
+/** Grupo impositivo que pone la API en el General de producto terminado (guía 6.1). */
+export const API_TAX_GROUP = '0001';
+export const API_TECHNICAL_DESCRIPTION_CODE = 'CV';
+export const API_ORIGIN = 'Lo pone la API';
 
-/** Código de la descripción técnica: CV, Datos Básicos Convencionales (guía 6.4). */
-export const TECHNICAL_DESCRIPTION_CODE = 'CV';
+/**
+ * Un valor del tipo que se puede dejar vacío para que lo ponga la API (change
+ * `siesa-fixed-values`): con dato se envía y su origen es «Tipo».
+ */
+export const TYPE_ORIGIN = 'Tipo';
