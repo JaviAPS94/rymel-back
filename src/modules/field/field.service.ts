@@ -35,8 +35,11 @@ import { CreateFieldDto, UpdateFieldDto } from './dtos/field-admin.dto';
 export interface ElementField {
   key: string;
   label: string;
+  /** En un campo de selección, el tipo de su valor (`number` o `string`). */
   type: string;
   description?: string;
+  /** Solo en un campo de selección. */
+  options?: { label: string; value: string }[];
 }
 
 /** Un conjunto de campos, para elegir el de un subtipo en el admin. */
@@ -79,6 +82,8 @@ interface FieldDefinition {
   label?: string;
   type?: string;
   descriptionInfo?: string;
+  valueType?: string;
+  options?: { label: string; value: string }[];
 }
 
 @Injectable()
@@ -378,7 +383,13 @@ export class FieldService {
         byKey.set(key, {
           key,
           label: definition?.label ?? key,
-          type: definition?.type ?? 'string',
+          type:
+            definition?.type === 'select'
+              ? (definition.valueType ?? 'string')
+              : (definition?.type ?? 'string'),
+          ...(definition?.type === 'select' && Array.isArray(definition.options)
+            ? { options: definition.options }
+            : {}),
           ...(definition?.descriptionInfo === undefined
             ? {}
             : { description: definition.descriptionInfo }),

@@ -66,7 +66,97 @@ describe('element-field.rules', () => {
   });
 
   it('rechaza atributos desconocidos', () => {
-    expect(paths(withField(0, { options: [1] }))).toEqual(['fields[0]']);
+    expect(paths(withField(0, { colour: 'red' }))).toEqual(['fields[0]']);
+  });
+
+  describe('selección', () => {
+    const PHASES = {
+      type: 'select',
+      valueType: 'number',
+      options: [
+        { label: '1 · Monofásico', value: '1' },
+        { label: '3 · Trifásico', value: 3 },
+      ],
+      validations: undefined,
+    };
+    const select = (changes: Record<string, unknown> = {}) =>
+      withField(0, { ...PHASES, ...changes });
+
+    it('acepta Fases como selección y normaliza los valores a texto', () => {
+      const { fields, problems } = validateElementFields(select({ value: 3 }));
+      expect(problems).toEqual([]);
+      expect(fields[0]).toMatchObject({
+        type: 'select',
+        valueType: 'number',
+        value: '3',
+        options: [
+          { label: '1 · Monofásico', value: '1' },
+          { label: '3 · Trifásico', value: '3' },
+        ],
+      });
+      expect(fields[0].validations).toBeUndefined();
+    });
+
+    it('ida y vuelta guarda el tipo del valor y las opciones', () => {
+      const { fields } = validateElementFields(select());
+      const phases = toFieldBase(fields).phases;
+      expect(phases).toMatchObject({ type: 'select', valueType: 'number' });
+      expect(phases.options).toHaveLength(2);
+    });
+
+    it('exige el tipo del valor y al menos una opción', () => {
+      expect(paths(select({ valueType: 'date', options: [] }))).toEqual([
+        'fields[0].valueType',
+        'fields[0].options',
+      ]);
+    });
+
+    it('rechaza opciones sin etiqueta, repetidas o con un valor que no es número', () => {
+      expect(
+        paths(
+          select({
+            options: [
+              { label: 'Uno', value: '1' },
+              { label: ' ', value: '2' },
+              { label: 'uno', value: '1' },
+              { label: 'Tres', value: 'tres' },
+            ],
+          }),
+        ),
+      ).toEqual([
+        'fields[0].options[1].label',
+        'fields[0].options[2].label',
+        'fields[0].options[2].value',
+        'fields[0].options[3].value',
+      ]);
+    });
+
+    it('con valor de texto acepta cualquier texto', () => {
+      expect(
+        validateElementFields(
+          withField(4, {
+            ...PHASES,
+            valueType: 'string',
+            options: [
+              { label: 'Estrella', value: 'CT' },
+              { label: 'Delta', value: 'CG' },
+            ],
+          }),
+        ).problems,
+      ).toEqual([]);
+    });
+
+    it('rechaza validaciones y un valor por defecto que no es opción', () => {
+      expect(
+        paths(select({ validations: { group: [1, 3] }, value: '2' })),
+      ).toEqual(['fields[0].validations', 'fields[0].value']);
+    });
+
+    it('rechaza opciones en un campo que no es selección', () => {
+      expect(
+        paths(withField(1, { options: [{ label: 'a', value: 'a' }] })),
+      ).toEqual(['fields[1].options']);
+    });
   });
 
   describe('validaciones de número', () => {

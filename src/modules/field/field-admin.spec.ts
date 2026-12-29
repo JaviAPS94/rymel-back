@@ -322,6 +322,52 @@ describe('FieldService: administración de conjuntos', () => {
     });
   });
 
+  describe('selección', () => {
+    const phasesSelect = () =>
+      realFields().map((field) =>
+        field.key === 'phases'
+          ? {
+              key: 'phases',
+              label: 'Fases',
+              type: 'select',
+              valueType: 'number',
+              sapReference: true,
+              options: [
+                { label: '1 · Monofásico', value: '1' },
+                { label: '3 · Trifásico', value: '3' },
+              ],
+            }
+          : field,
+      );
+
+    it('guarda Fases como selección aunque lo usen subtipos con elementos', async () => {
+      const { service, fields } = setup();
+      await service.update(2, {
+        name: 'Transformador',
+        fields: phasesSelect(),
+      } as never);
+      const phases = JSON.parse(fields.rows[0].base as string).phases;
+      expect(phases).toMatchObject({ type: 'select', valueType: 'number' });
+      expect(phases.validations).toBeUndefined();
+    });
+
+    it('la lista de campos da el tipo del valor y las opciones', async () => {
+      const { service } = setup();
+      await service.update(2, {
+        name: 'Transformador',
+        fields: phasesSelect(),
+      } as never);
+      const phases = (await service.findAll()).find((f) => f.key === 'phases');
+      expect(phases).toMatchObject({
+        type: 'number',
+        options: [
+          { label: '1 · Monofásico', value: '1' },
+          { label: '3 · Trifásico', value: '3' },
+        ],
+      });
+    });
+  });
+
   describe('duplicar y borrar', () => {
     it('duplica con nombre numerado y sin subtipos', async () => {
       const { service } = setup();
